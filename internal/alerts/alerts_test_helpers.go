@@ -111,3 +111,8 @@ func (am *AlertManager) SetAlertTriggered(alert CachedAlertData, triggered bool)
 func BuildContainerLogExcerpt(raw string) string {
 	return buildContainerLogExcerpt(raw)
 }
+
+// SendShoutrrrAlertWith runs sendShoutrrrAlert with a custom send function.
+func (am *AlertManager) SendShoutrrrAlertWith(notificationUrl, title, message, link, linkText string, send func(string, string) error) error {
+	return am.sendShoutrrrAlert(notificationUrl, title, message, link, linkText, send)
+}

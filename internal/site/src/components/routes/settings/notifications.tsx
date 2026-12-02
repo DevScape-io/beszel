@@ -146,6 +146,12 @@ const SettingsNotificationsPage = ({ userSettings }: { userSettings: UserSetting
 									to integrate with popular notification services.
 								</Trans>
 							</p>
+							<p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+								<Trans>
+									For Slack, paste the incoming webhook URL as-is (
+									<code className="text-xs">https://hooks.slack.com/services/…</code>).
+								</Trans>
+							</p>
 						</div>
 						<Button type="button" variant="outline" className="h-10 shrink-0" onClick={addWebhook}>
 							<PlusIcon className="size-4" />

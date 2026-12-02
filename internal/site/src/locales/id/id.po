@@ -1101,6 +1101,10 @@ msgstr "Firmware"
 msgid "For <0>{min}</0> {min, plural, one {minute} other {minutes}}"
 msgstr "Untuk <0>{min}</0> {min, plural, one {menit} other {menit}}"
 
+#: src/components/routes/settings/notifications.tsx
+msgid "For Slack, paste the incoming webhook URL as-is (<0>https://hooks.slack.com/services/…</0>)."
+msgstr ""
+
 #: src/components/login/auth-form.tsx
 msgid "Forgot password?"
 msgstr "Lupa kata sandi?"

@@ -309,6 +309,38 @@ func trimNonEmpty(values []string) []string {
 	return out
 }
 
+// normalizeSlackWebhookURL converts a native Slack incoming-webhook URL
+// (https://hooks.slack.com/services/T…/B…/X…) into the Shoutrrr form
+// (slack://hook:T…-B…-X…@webhook), keeping any query parameters. Other URLs are
+// returned unchanged.
+func normalizeSlackWebhookURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") || !strings.EqualFold(u.Host, "hooks.slack.com") {
+		return raw
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	if len(parts) != 4 || parts[0] != "services" {
+		return raw
+	}
+	for _, p := range parts[1:] {
+		if p == "" || strings.ContainsAny(p, "-:@") {
+			return raw
+		}
+	}
+	out := &url.URL{
+		Scheme:   "slack",
+		User:     url.UserPassword("hook", strings.Join(parts[1:], "-")),
+		Host:     "webhook",
+		RawQuery: u.RawQuery,
+	}
+	return out.String()
+}
+
+// slackEscape escapes the characters Slack treats as control characters in mrkdwn.
+func slackEscape(s string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
+}
+
 // SendShoutrrrAlert sends an alert via a Shoutrrr URL
 func (am *AlertManager) SendShoutrrrAlert(notificationUrl, title, message, link, linkText string) error {
 	return am.sendShoutrrrAlert(notificationUrl, title, message, link, linkText, shoutrrr.Send)
@@ -317,7 +349,7 @@ func (am *AlertManager) SendShoutrrrAlert(notificationUrl, title, message, link,
 func (am *AlertManager) sendShoutrrrAlert(notificationUrl, title, message, link, linkText string, send func(string, string) error) error {
 	// Parse the URL. Don't include the parse error, which can echo the raw URL
 	// (and any webhook token in it), in the returned error.
-	notificationUrl = strings.TrimSpace(notificationUrl)
+	notificationUrl = normalizeSlackWebhookURL(strings.TrimSpace(notificationUrl))
 	parsedURL, err := url.Parse(notificationUrl)
 	if err != nil {
 		return errors.New("error parsing URL")
@@ -351,6 +383,14 @@ func (am *AlertManager) sendShoutrrrAlert(notificationUrl, title, message, link,
 		queryParams.Add("link", link)
 	case "bark":
 		queryParams.Add("url", link)
+	case "slack":
+		// Slack mrkdwn link: <url|text>
+		if link != "" {
+			if linkText == "" {
+				linkText = link
+			}
+			message += fmt.Sprintf("\n\n<%s|%s>", link, slackEscape(linkText))
+		}
 	default:
 		message += "\n\n" + link
 	}
