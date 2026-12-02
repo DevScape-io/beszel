@@ -281,6 +281,7 @@ function DatasetTable({ datasets }: { datasets: ZfsDataset[] }) {
 				<div className="relative w-64 max-w-full">
 					<Input
 						placeholder={t`Filter...`}
+						aria-label={t`Filter...`}
 						value={filter}
 						onChange={(e) => setFilter(e.target.value)}
 						className="px-4 w-full"
@@ -645,6 +646,7 @@ export default function ZfsTable({ systemId }: { systemId?: string }) {
 						<div className="relative ms-auto w-full max-w-full md:w-64">
 							<Input
 								placeholder={t`Filter...`}
+								aria-label={t`Filter...`}
 								value={globalFilter}
 								onChange={(event) => table.setGlobalFilter(event.target.value)}
 								className="px-4 w-full max-w-full md:w-64"

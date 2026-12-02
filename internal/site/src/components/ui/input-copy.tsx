@@ -1,4 +1,4 @@
-import { Trans } from "@lingui/react/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { CopyIcon } from "lucide-react"
 import { copyToClipboard } from "@/lib/utils"
 import { Button } from "./button"
@@ -6,6 +6,7 @@ import { Input } from "./input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 
 export function InputCopy({ value, id, name }: { value: string; id: string; name: string }) {
+	const { t } = useLingui()
 	return (
 		<div className="relative">
 			<Input readOnly id={id} name={name} value={value} required></Input>
@@ -20,6 +21,7 @@ export function InputCopy({ value, id, name }: { value: string; id: string; name
 						type="button"
 						variant={"link"}
 						className="absolute end-0 top-0"
+						aria-label={t`Click to copy`}
 						onClick={() => copyToClipboard(value)}
 					>
 						<CopyIcon className="size-4" />

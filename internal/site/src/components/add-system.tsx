@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { isReadOnlyUser, pb } from "@/lib/api"
 import { SystemStatus } from "@/lib/enums"
 import { $publicKey } from "@/lib/stores"
-import { cn, generateToken, tokenMap, useBrowserStorage } from "@/lib/utils"
+import { cn, failedActionToast, generateToken, tokenMap, useBrowserStorage } from "@/lib/utils"
 import type { SystemRecord } from "@/types"
 import {
 	copyDockerCompose,
@@ -96,7 +96,6 @@ export const SystemDialog = ({ setOpen, system }: { setOpen: (open: boolean) => 
 		const formData = new FormData(e.target as HTMLFormElement)
 		const data = Object.fromEntries(formData) as Record<string, any>
 		try {
-			setOpen(false)
 			if (system) {
 				// Don't send users on update, or other users of a shared system would be removed
 				await pb.collection("systems").update(system.id, { ...data, status: SystemStatus.Pending })
@@ -105,17 +104,25 @@ export const SystemDialog = ({ setOpen, system }: { setOpen: (open: boolean) => 
 					...data,
 					users: pb.authStore.record!.id,
 				})
-				await pb.collection("fingerprints").create({
-					system: createdSystem.id,
-					token,
-				})
+				try {
+					await pb.collection("fingerprints").create({
+						system: createdSystem.id,
+						token,
+					})
+				} catch (err) {
+					// roll back so a retry from the still-open dialog doesn't create a duplicate system
+					await pb.collection("systems").delete(createdSystem.id).catch(console.error)
+					throw err
+				}
 				// Reset the current token after successful system
 				// creation so next system gets a new token
 				nextSystemToken = null
 			}
+			// only close the dialog on success so the user doesn't lose their input
+			setOpen(false)
 			navigate(basePath)
 		} catch (e) {
-			console.error(e)
+			failedActionToast(e)
 		}
 	}
 

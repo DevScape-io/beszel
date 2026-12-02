@@ -48,7 +48,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { SystemStatus } from "@/lib/enums"
 import { queueUserSettings } from "@/lib/api"
 import { $downSystems, $pausedSystems, $systems, $systemsLoaded, $upSystems, $userSettings } from "@/lib/stores"
-import { cn, runOnce } from "@/lib/utils"
+import { cn, getStorageValue, runOnce } from "@/lib/utils"
 import type { SystemRecord } from "@/types"
 import AlertButton from "../alerts/alert-button"
 import { $router, Link } from "../router"
@@ -71,19 +71,17 @@ export default function SystemsTable() {
 	const [filter, setFilter] = useState<string>("")
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
 		() =>
-			$userSettings.get().statusFilter ??
-			(JSON.parse(localStorage.getItem("besz-statusFilter") || "null") as StatusFilter | null) ??
-			"all"
+			$userSettings.get().statusFilter ?? (getStorageValue("besz-statusFilter", null) as StatusFilter | null) ?? "all"
 	)
 	const [sorting, setSorting] = useState<SortingState>(
 		() =>
 			$userSettings.get().sortMode ??
-			JSON.parse(sessionStorage.getItem("besz-sortMode") || "null") ?? [{ id: "system", desc: false }]
+			(getStorageValue("besz-sortMode", null, sessionStorage) as SortingState | null) ?? [{ id: "system", desc: false }]
 	)
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 	const { pagination, onPaginationChange, resetPageIndex } = usePagination()
 	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-		() => $userSettings.get().cols ?? JSON.parse(localStorage.getItem("besz-cols") || "{}")
+		() => $userSettings.get().cols ?? (getStorageValue("besz-cols", {}) as VisibilityState)
 	)
 
 	// Apply settings from server once they load (handles incognito / new devices)
@@ -175,7 +173,7 @@ export default function SystemsTable() {
 	const [viewMode, setViewMode] = useState<ViewMode>(
 		() =>
 			$userSettings.get().viewMode ??
-			(JSON.parse(localStorage.getItem("besz-viewMode") || "null") as ViewMode | null) ??
+			(getStorageValue("besz-viewMode", null) as ViewMode | null) ??
 			// show grid view on mobile if there are less than 200 systems (looks better but table is more efficient)
 			(window.innerWidth < 1024 && filteredData.length < 200 ? "grid" : "table")
 	)
@@ -241,6 +239,7 @@ export default function SystemsTable() {
 						<div className="relative flex-1">
 							<Input
 								placeholder={t`Filter...`}
+								aria-label={t`Filter...`}
 								onChange={(e) => setFilter(e.target.value)}
 								value={filter}
 								className="ps-4 pe-10 w-full"

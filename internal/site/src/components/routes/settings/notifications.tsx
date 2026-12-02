@@ -97,7 +97,12 @@ const SettingsNotificationsPage = ({ userSettings }: { userSettings: UserSetting
 							<p className="text-sm text-muted-foreground leading-relaxed">
 								<Trans>
 									Please{" "}
-									<a href={prependBasePath("/_/#/settings/mail")} className="link" target="_blank">
+									<a
+										href={prependBasePath("/_/#/settings/mail")}
+										className="link"
+										target="_blank"
+										rel="noopener noreferrer"
+									>
 										configure an SMTP server
 									</a>{" "}
 									to ensure alerts are delivered.
@@ -130,7 +135,12 @@ const SettingsNotificationsPage = ({ userSettings }: { userSettings: UserSetting
 							<p className="text-sm text-muted-foreground leading-relaxed">
 								<Trans>
 									Beszel uses{" "}
-									<a href="https://beszel.dev/guide/notifications" target="_blank" className="link" rel="noopener">
+									<a
+										href="https://beszel.dev/guide/notifications"
+										target="_blank"
+										className="link"
+										rel="noopener noreferrer"
+									>
 										Shoutrrr
 									</a>{" "}
 									to integrate with popular notification services.
@@ -228,7 +238,14 @@ const ShoutrrrUrlCard = ({ url, onUrlChange, onRemove }: ShoutrrrUrlCardProps) =
 						</span>
 					)}
 				</Button>
-				<Button type="button" variant="outline" size="icon" className="shrink-0" aria-label="Delete" onClick={onRemove}>
+				<Button
+					type="button"
+					variant="outline"
+					size="icon"
+					className="shrink-0"
+					aria-label={t`Delete`}
+					onClick={onRemove}
+				>
 					<Trash2Icon className="h-4 w-4" />
 				</Button>
 			</div>

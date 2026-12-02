@@ -315,6 +315,7 @@ export default function NetworkMonitorsTableNew({
 							<div className="relative grow">
 								<Input
 									placeholder={t`Filter...`}
+									aria-label={t`Filter...`}
 									value={globalFilter}
 									onChange={(e) => table.setGlobalFilter(e.target.value)}
 									className="ms-auto px-4 w-full max-w-full md-lg:w-50"

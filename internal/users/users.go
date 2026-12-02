@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/henrygd/beszel/internal/hub/utils"
 	"github.com/henrygd/beszel/internal/migrations"
@@ -96,6 +97,7 @@ func (um *UserManager) CreateFirstUser(e *core.RequestEvent) error {
 	if err := e.BindBody(&data); err != nil {
 		return e.JSON(http.StatusBadRequest, map[string]string{"err": err.Error()})
 	}
+	data.Email = strings.TrimSpace(data.Email)
 	if data.Email == "" || data.Password == "" {
 		return e.JSON(http.StatusBadRequest, map[string]string{"err": "Bad request"})
 	}

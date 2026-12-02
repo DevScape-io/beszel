@@ -23,7 +23,10 @@ func init() {
 		}
 
 		// create superuser
-		superuserCollection, _ := app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+		superuserCollection, err := app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+		if err != nil {
+			return err
+		}
 		superUser := core.NewRecord(superuserCollection)
 
 		// set email
@@ -46,14 +49,16 @@ func init() {
 
 		// if user details are provided, we create an admin user as well
 		if didProvideUserDetails {
-			usersCollection, _ := app.FindCollectionByNameOrId("users")
+			usersCollection, err := app.FindCollectionByNameOrId("users")
+			if err != nil {
+				return err
+			}
 			user := core.NewRecord(usersCollection)
 			user.SetEmail(email)
 			user.SetPassword(password)
 			user.SetVerified(true)
 			user.Set("role", "admin")
-			err := app.Save(user)
-			if err != nil {
+			if err := app.Save(user); err != nil {
 				return err
 			}
 		}

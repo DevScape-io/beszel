@@ -33,6 +33,16 @@ export async function copyToClipboard(content: string) {
 	}
 }
 
+/** Show a destructive toast when a user-initiated action fails */
+export function failedActionToast(error: unknown) {
+	console.error(error)
+	toast({
+		title: t`Error`,
+		description: (error as Error)?.message || t`Please check logs for more details.`,
+		variant: "destructive",
+	})
+}
+
 // Create formatters directly without intermediate containers
 const createHourWithMinutesFormatter = (hour12?: boolean) =>
 	new Intl.DateTimeFormat(undefined, {
@@ -235,9 +245,15 @@ export function formatMicroseconds(microseconds: number, fixedDigits = true): st
 }
 
 /** Get value from local or session storage */
-function getStorageValue(key: string, defaultValue: unknown, storageInterface: Storage = localStorage) {
+export function getStorageValue(key: string, defaultValue: unknown, storageInterface: Storage = localStorage) {
 	const saved = storageInterface?.getItem(key)
-	return saved ? JSON.parse(saved) : defaultValue
+	if (!saved) return defaultValue
+	try {
+		return JSON.parse(saved)
+	} catch {
+		// corrupted or non-JSON value: fall back to default
+		return defaultValue
+	}
 }
 
 /** Hook to sync value in local or session storage */

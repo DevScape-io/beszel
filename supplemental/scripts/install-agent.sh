@@ -835,6 +835,22 @@ fi
 # Remove newlines from KEY
 KEY=$(printf '%s' "$KEY" | tr -d '\n')
 
+# Validate KEY format: each non-empty, non-comment line must look like an SSH public key
+if [ -n "$KEY" ]; then
+  KEY_VALID_LINES=0
+  while IFS= read -r key_line || [ -n "$key_line" ]; do
+    key_line=$(printf '%s' "$key_line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    case "$key_line" in
+      "" | "#"*) continue ;;
+      ssh-* | ecdsa-* | sk-*) KEY_VALID_LINES=$((KEY_VALID_LINES + 1)) ;;
+      *) fail "Invalid SSH key: each key must start with ssh-, ecdsa-, or sk- (got: $(printf '%.40s' "$key_line")...)" ;;
+    esac
+  done <<KEYEOF
+$KEY
+KEYEOF
+  [ "$KEY_VALID_LINES" -gt 0 ] || fail "SSH key must contain at least one public key."
+fi
+
 # TOKEN and HUB_URL are optional for backwards compatibility - no interactive prompts
 # They will be set as empty environment variables if not provided
 

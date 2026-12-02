@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro"
 import { redirectPage } from "@nanostores/router"
 import clsx from "clsx"
 import { AlertCircleIcon, FileSlidersIcon, LoaderCircleIcon } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { $router } from "@/components/router"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,14 @@ import { isAdmin, pb } from "@/lib/api"
 export default function ConfigYaml() {
 	const [configContent, setConfigContent] = useState<string>("")
 	const [isLoading, setIsLoading] = useState(false)
+	const admin = isAdmin()
+
+	// redirect non-admins in an effect, not during render
+	useEffect(() => {
+		if (!admin) {
+			redirectPage($router, "settings", { name: "general" })
+		}
+	}, [admin])
 
 	const ButtonIcon = isLoading ? LoaderCircleIcon : FileSlidersIcon
 
@@ -34,8 +42,8 @@ export default function ConfigYaml() {
 		}
 	}
 
-	if (!isAdmin()) {
-		redirectPage($router, "settings", { name: "general" })
+	if (!admin) {
+		return null
 	}
 
 	return (

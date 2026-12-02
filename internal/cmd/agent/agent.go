@@ -116,6 +116,7 @@ func (opts *cmdOptions) parse() bool {
 		builder.WriteString("\nFlags:\n")
 		fmt.Print(builder.String())
 		pflag.PrintDefaults()
+		fmt.Print(envUsage())
 	}
 
 	// Parse all arguments with pflag
@@ -167,6 +168,26 @@ func (opts *cmdOptions) loadPublicKeys() ([]ssh.PublicKey, error) {
 		return nil, fmt.Errorf("failed to read key file: %w", err)
 	}
 	return agent.ParseKeys(string(pubKey))
+}
+
+// webSocketConfigured reports whether any WebSocket (outbound hub) configuration is present.
+func webSocketConfigured() bool {
+	for _, name := range []string{"HUB_URL", "TOKEN", "TOKEN_FILE"} {
+		if v, _ := utils.GetEnv(name); strings.TrimSpace(v) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// checkKeysOrWebSocket returns an error when no public keys were loaded (e.g. KEY contains
+// only whitespace or comments) and no WebSocket configuration is present, since such an
+// agent would reject every hub connection.
+func checkKeysOrWebSocket(keys []ssh.PublicKey) error {
+	if len(keys) > 0 || webSocketConfigured() {
+		return nil
+	}
+	return errors.New("no valid public keys found in KEY / KEY_FILE / --key (only blank lines or comments?) and no HUB_URL/TOKEN configured; the agent would reject every hub connection")
 }
 
 func (opts *cmdOptions) getAddress() string {
@@ -233,6 +254,9 @@ func main() {
 		}
 		log.Fatal("Failed to load public keys:", err)
 	}
+	if err := checkKeysOrWebSocket(serverConfig.Keys); err != nil {
+		log.Fatal(err)
+	}
 
 	addr := opts.getAddress()
 	serverConfig.Addr = addr
@@ -246,4 +270,65 @@ func main() {
 	if err := a.Start(context.Background(), serverConfig); err != nil {
 		log.Fatal("Failed to start: ", err)
 	}
+}
+
+// envVars lists the environment variables read by the agent via utils.GetEnv.
+// Each may also be set with a BESZEL_AGENT_ prefix, which takes precedence.
+var envVars = [][2]string{
+	{"KEY", "Public key(s) for SSH authentication (same as --key)"},
+	{"KEY_FILE", "Path to a file containing public key(s)"},
+	{"LISTEN", "Address or port to listen on (same as --listen)"},
+	{"PORT", "Port to listen on (legacy; LISTEN takes precedence)"},
+	{"NETWORK", "Listener network type: tcp, tcp4, tcp6, or unix"},
+	{"HUB_URL", "URL of the Beszel hub for WebSocket connection (same as --url)"},
+	{"TOKEN", "Registration token for WebSocket connection (same as --token)"},
+	{"TOKEN_FILE", "Path to a file containing the registration token"},
+	{"CA_CERT_FILE", "Path to a PEM CA certificate used to verify the hub's TLS certificate"},
+	{"HUB_HEADERS", "Extra HTTP headers sent to the hub (\"Name: value, Name2: value2\")"},
+	{"DISABLE_SSH", "Set to true to disable the SSH server (WebSocket only)"},
+	{"EXIT_ON_DNS_ERROR", "Set to true to exit on DNS resolution errors"},
+	{"SYSTEM_NAME", "System name reported to the hub on registration"},
+	{"DATA_DIR", "Directory for persistent agent data (e.g. fingerprint)"},
+	{"LOG_LEVEL", "Log level: debug, info, warn, or error"},
+	{"MEM_CALC", "Memory calculation method (\"htop\" to match htop)"},
+	{"USE_CGROUP", "Set to true to force cgroup-based CPU/memory metrics"},
+	{"DISK_USAGE_CACHE", "Cache duration for disk usage (e.g. 15m) to avoid waking disks"},
+	{"FILESYSTEM", "Root filesystem device or partition to monitor"},
+	{"EXTRA_FILESYSTEMS", "Comma-separated additional filesystems to monitor"},
+	{"NICS", "Network interfaces to include or exclude"},
+	{"SENSORS", "Temperature sensors to include or exclude (empty disables)"},
+	{"FAN_SENSORS", "Fan sensors to include or exclude (empty disables)"},
+	{"PRIMARY_SENSOR", "Sensor used as the primary temperature"},
+	{"SYS_SENSORS", "Alternate /sys path for sensor readings"},
+	{"SENSORS_TIMEOUT", "Timeout for reading sensors (duration)"},
+	{"SKIP_GPU", "Set to true to disable GPU monitoring"},
+	{"GPU_COLLECTOR", "Comma-separated GPU collectors to use, in priority order"},
+	{"NVML", "Set to true to use NVML for NVIDIA GPUs"},
+	{"AMD_SYSFS", "Set to true to read AMD GPU stats from sysfs"},
+	{"INTEL_GPU_DEVICE", "Intel GPU device passed to intel_gpu_top"},
+	{"SMART_DEVICES", "SMART devices to monitor (path[:type], comma-separated)"},
+	{"SMART_DEVICES_SEPARATOR", "Separator for SMART_DEVICES entries (default \",\")"},
+	{"EXCLUDE_SMART", "Comma-separated SMART devices to exclude"},
+	{"SMART_INTERVAL", "Interval for refreshing SMART data (duration)"},
+	{"ZFS_INTERVAL", "Interval for refreshing storage pool details (duration)"},
+	{"DOCKER_HOST", "Docker/Podman API endpoint"},
+	{"DOCKER_TIMEOUT", "Timeout for Docker API requests (duration)"},
+	{"DOCKER_IMAGE_CHECK", "Set to false to disable container image update checks"},
+	{"EXCLUDE_CONTAINERS", "Comma-separated container name patterns to exclude"},
+	{"CONTAINER_NAME_LABEL", "Container label(s) used as the display name"},
+	{"SKIP_SYSTEMD", "Set to true to disable systemd service monitoring"},
+	{"SKIP_SYSTEMD_LOGS", "Set to true to disable systemd journal log retrieval"},
+	{"SERVICE_PATTERNS", "Comma-separated systemd service patterns to monitor"},
+	{"PACKAGE_UPDATES_INTERVAL", "Interval for package update checks (duration; 0 disables)"},
+	{"SKIP_WIFI", "Set to true to disable WiFi monitoring"},
+}
+
+// envUsage returns the help section describing supported environment variables.
+func envUsage() string {
+	var b strings.Builder
+	b.WriteString("\nEnvironment variables (may be prefixed with BESZEL_AGENT_):\n")
+	for _, v := range envVars {
+		fmt.Fprintf(&b, "  %-25s %s\n", v[0], v[1])
+	}
+	return b.String()
 }

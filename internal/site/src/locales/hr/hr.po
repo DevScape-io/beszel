@@ -252,13 +252,13 @@ msgstr "Jeste li sigurni?"
 msgid "Automatic copy requires a secure context."
 msgstr "Automatsko kopiranje zahtijeva siguran kontekst."
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "Dostupno"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "Dostupno"
 
@@ -539,6 +539,7 @@ msgid "Click on a system to view more information."
 msgstr "Odaberite sustav za prikaz više informacija."
 
 #: src/components/ui/input-copy.tsx
+#: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "Pritisnite za kopiranje"
 
@@ -584,6 +585,7 @@ msgstr "Kontejner"
 msgid "Container Health"
 msgstr "Zdravlje kontejnera"
 
+#: src/components/navbar.tsx
 #: src/components/routes/system.tsx
 msgid "Containers"
 msgstr "Kontejneri"
@@ -778,6 +780,7 @@ msgstr "Zadano vremensko razdoblje"
 
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/notifications.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/system-actions-button.tsx
@@ -951,6 +954,7 @@ msgstr "Efemeran"
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/systemd-table/systemd-table.tsx
+#: src/lib/utils.ts
 msgid "Error"
 msgstr "Greška"
 
@@ -1063,14 +1067,24 @@ msgid "Fans"
 msgstr "Ventilatori"
 
 #: src/components/containers-table/containers-table.tsx
+#: src/components/containers-table/containers-table.tsx
+#: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
+#: src/components/systemd-table/systemd-table.tsx
+#: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
 msgid "Filter..."
 msgstr "Filtriraj..."
@@ -1170,6 +1184,10 @@ msgstr "Sakrij vremenske oznake"
 #: src/components/token-value.tsx
 msgid "Hide token"
 msgstr "Sakrij token"
+
+#: src/components/navbar.tsx
+msgid "Home"
+msgstr ""
 
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
@@ -1445,6 +1463,7 @@ msgstr "Gubitak mrežnog monitora"
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
+#: src/components/navbar.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
@@ -1571,6 +1590,10 @@ msgstr "Jednokratna lozinka"
 msgid "Open menu"
 msgstr "Otvori meni"
 
+#: src/components/navbar.tsx
+msgid "Open Menu"
+msgstr ""
+
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Optional. Defaults to the agent's system resolver."
 msgstr "Neobavezno. Zadano je sistemski razrješivač agenta."
@@ -1640,6 +1663,10 @@ msgstr "Lozinka mora biti kraća od 72 bajta."
 msgid "Password reset request received"
 msgstr "Zahtjev za ponovno postavljanje lozinke zaprimljen"
 
+#: src/components/login/auth-form.tsx
+msgid "Passwords do not match"
+msgstr ""
+
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Past"
 msgstr "Prošlost"
@@ -1696,6 +1723,7 @@ msgid "Please <0>configure an SMTP server</0> to ensure alerts are delivered."
 msgstr "Molimo <0>konfigurirajte SMTP server</0> kako biste osigurali isporuku upozorenja."
 
 #: src/components/alerts/alerts-sheet.tsx
+#: src/lib/utils.ts
 msgid "Please check logs for more details."
 msgstr "Za više detalja provjerite zapise (logove)."
 
@@ -1878,6 +1906,10 @@ msgstr "Ponovna pokretanja"
 msgid "Resume"
 msgstr "Nastavi"
 
+#: src/components/routes/system.tsx
+msgid "Return to dashboard"
+msgstr ""
+
 #: src/components/token-value.tsx
 #: src/components/token-value.tsx
 msgid "Reveal token"
@@ -1906,6 +1938,10 @@ msgstr "Redovi po stranici"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Runtime Metrics"
 msgstr "Metrike izvršavanja"
+
+#: src/components/navbar.tsx
+msgid "S.M.A.R.T."
+msgstr ""
 
 #: src/components/routes/system/smart-table.tsx
 msgid "S.M.A.R.T. Details"
@@ -1948,6 +1984,7 @@ msgstr "Rasporedi tihe sate kada se obavijesti neće slati, na primjer tijekom r
 msgid "Schedule quiet hours where notifications will not be sent."
 msgstr "Rasporedi tihe sate kada se obavijesti neće slati."
 
+#: src/components/navbar.tsx
 #: src/components/navbar.tsx
 msgid "Search"
 msgstr "Pretraži"
@@ -2052,6 +2089,7 @@ msgstr "Postavite sljedeće varijable okruženja na svom Beszel hubu kako biste 
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
+#: src/components/navbar.tsx
 #: src/components/routes/settings/layout.tsx
 #: src/components/routes/settings/layout.tsx
 msgid "Settings"
@@ -2144,6 +2182,10 @@ msgstr "Brzine ventilatora sustava (RPM)"
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "System load averages over time"
 msgstr "Prosječno opterećenje sustava kroz vrijeme"
+
+#: src/components/routes/system.tsx
+msgid "System not found"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Systemd Services"
@@ -2489,6 +2531,10 @@ msgstr "Koristite za samopotpisane certifikate."
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Used"
 msgstr "Iskorišteno"
+
+#: src/components/navbar.tsx
+msgid "User Actions"
+msgstr ""
 
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx

@@ -252,13 +252,13 @@ msgstr "Sei sicuro?"
 msgid "Automatic copy requires a secure context."
 msgstr "La copia automatica richiede un contesto sicuro."
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "Disponibile"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "Disponibile"
 
@@ -539,6 +539,7 @@ msgid "Click on a system to view more information."
 msgstr "Clicca su un sistema per visualizzare più informazioni."
 
 #: src/components/ui/input-copy.tsx
+#: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "Clicca per copiare"
 
@@ -584,6 +585,7 @@ msgstr "Container"
 msgid "Container Health"
 msgstr "Stato del container"
 
+#: src/components/navbar.tsx
 #: src/components/routes/system.tsx
 msgid "Containers"
 msgstr "Container"
@@ -778,6 +780,7 @@ msgstr "Periodo di tempo predefinito"
 
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/notifications.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/system-actions-button.tsx
@@ -951,6 +954,7 @@ msgstr "Effimero"
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/systemd-table/systemd-table.tsx
+#: src/lib/utils.ts
 msgid "Error"
 msgstr "Errore"
 
@@ -1063,14 +1067,24 @@ msgid "Fans"
 msgstr "Ventole"
 
 #: src/components/containers-table/containers-table.tsx
+#: src/components/containers-table/containers-table.tsx
+#: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
+#: src/components/systemd-table/systemd-table.tsx
+#: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
 msgid "Filter..."
 msgstr "Filtra..."
@@ -1170,6 +1184,10 @@ msgstr "Nascondi timestamp"
 #: src/components/token-value.tsx
 msgid "Hide token"
 msgstr "Nascondi token"
+
+#: src/components/navbar.tsx
+msgid "Home"
+msgstr ""
 
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
@@ -1445,6 +1463,7 @@ msgstr "Perdita del monitor di rete"
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
+#: src/components/navbar.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
@@ -1571,6 +1590,10 @@ msgstr "Password monouso"
 msgid "Open menu"
 msgstr "Apri menu"
 
+#: src/components/navbar.tsx
+msgid "Open Menu"
+msgstr ""
+
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Optional. Defaults to the agent's system resolver."
 msgstr "Facoltativo. Per impostazione predefinita usa il resolver di sistema dell'agente."
@@ -1640,6 +1663,10 @@ msgstr "La password deve essere inferiore a 72 byte."
 msgid "Password reset request received"
 msgstr "Richiesta di reimpostazione password ricevuta"
 
+#: src/components/login/auth-form.tsx
+msgid "Passwords do not match"
+msgstr ""
+
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Past"
 msgstr "Passato"
@@ -1696,6 +1723,7 @@ msgid "Please <0>configure an SMTP server</0> to ensure alerts are delivered."
 msgstr "Si prega di <0>configurare un server SMTP</0> per garantire la consegna degli avvisi."
 
 #: src/components/alerts/alerts-sheet.tsx
+#: src/lib/utils.ts
 msgid "Please check logs for more details."
 msgstr "Si prega di controllare i log per maggiori dettagli."
 
@@ -1878,6 +1906,10 @@ msgstr "Riavvii"
 msgid "Resume"
 msgstr "Riprendi"
 
+#: src/components/routes/system.tsx
+msgid "Return to dashboard"
+msgstr ""
+
 #: src/components/token-value.tsx
 #: src/components/token-value.tsx
 msgid "Reveal token"
@@ -1906,6 +1938,10 @@ msgstr "Righe per pagina"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Runtime Metrics"
 msgstr "Metriche di runtime"
+
+#: src/components/navbar.tsx
+msgid "S.M.A.R.T."
+msgstr ""
 
 #: src/components/routes/system/smart-table.tsx
 msgid "S.M.A.R.T. Details"
@@ -1948,6 +1984,7 @@ msgstr "Pianifica le ore silenziose in cui le notifiche non verranno inviate, ad
 msgid "Schedule quiet hours where notifications will not be sent."
 msgstr "Pianifica le ore silenziose in cui le notifiche non verranno inviate."
 
+#: src/components/navbar.tsx
 #: src/components/navbar.tsx
 msgid "Search"
 msgstr "Cerca"
@@ -2052,6 +2089,7 @@ msgstr "Imposta le seguenti variabili d'ambiente sul tuo Beszel hub per abilitar
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
+#: src/components/navbar.tsx
 #: src/components/routes/settings/layout.tsx
 #: src/components/routes/settings/layout.tsx
 msgid "Settings"
@@ -2144,6 +2182,10 @@ msgstr "Velocità delle ventole di sistema (RPM)"
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "System load averages over time"
 msgstr "Medie di carico del sistema nel tempo"
+
+#: src/components/routes/system.tsx
+msgid "System not found"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Systemd Services"
@@ -2489,6 +2531,10 @@ msgstr "Da usare per i certificati autofirmati."
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Used"
 msgstr "Utilizzato"
+
+#: src/components/navbar.tsx
+msgid "User Actions"
+msgstr ""
 
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx

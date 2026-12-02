@@ -258,6 +258,7 @@ export default function AlertsHistoryDataTable() {
 					)}
 					<Input
 						placeholder={t`Filter...`}
+						aria-label={t`Filter...`}
 						value={globalFilter}
 						onChange={(e) => setGlobalFilter(e.target.value)}
 						className="px-4 w-full max-w-full @3xl:w-64"

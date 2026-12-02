@@ -138,6 +138,21 @@ func (dm *dockerManager) shouldExcludeContainer(name string) bool {
 	return false
 }
 
+// filterValidContainers removes entries that lack a full-length ID or a name, in place.
+// Such entries would otherwise cause out-of-range panics when slicing Id or Names.
+func filterValidContainers(list []*container.ApiInfo) []*container.ApiInfo {
+	valid := list[:0]
+	for _, ctr := range list {
+		if ctr == nil || len(ctr.Id) < 12 || len(ctr.Names) == 0 || len(ctr.Names[0]) == 0 {
+			slog.Debug("Skipping malformed container entry")
+			continue
+		}
+		valid = append(valid, ctr)
+	}
+	clear(list[len(valid):])
+	return valid
+}
+
 // Returns stats for all running containers with cache-time-aware delta tracking
 func (dm *dockerManager) getDockerStats(cacheTimeMs uint16) ([]*container.Stats, error) {
 	resp, err := dm.client.Get("http://localhost/containers/json")
@@ -148,6 +163,8 @@ func (dm *dockerManager) getDockerStats(cacheTimeMs uint16) ([]*container.Stats,
 	if err := dm.decodeContainerList(resp); err != nil {
 		return nil, err
 	}
+	// Drop malformed entries before anything indexes Id or Names
+	dm.apiContainerList = filterValidContainers(dm.apiContainerList)
 
 	// Detect Podman and Windows from Server header
 	serverHeader := resp.Header.Get("Server")
@@ -180,8 +197,9 @@ func (dm *dockerManager) getDockerStats(cacheTimeMs uint16) ([]*container.Stats,
 		ctr.IdShort = ctr.Id[:12]
 
 		// Skip this container if it matches the exclusion pattern
-		if dm.shouldExcludeContainer(ctr.Names[0][1:]) {
-			slog.Debug("Excluding container", "name", ctr.Names[0][1:])
+		dockerName := strings.TrimPrefix(ctr.Names[0], "/")
+		if dm.shouldExcludeContainer(dockerName) {
+			slog.Debug("Excluding container", "name", dockerName)
 			continue
 		}
 
@@ -509,7 +527,7 @@ func (dm *dockerManager) updateContainerStats(ctr *container.ApiInfo, cacheTimeM
 	// DisplayName is only set when CONTAINER_NAME_LABEL is configured, so this fallback is required
 	name := ctr.DisplayName
 	if name == "" {
-		name = ctr.Names[0][1:]
+		name = strings.TrimPrefix(ctr.Names[0], "/")
 	}
 
 	resp, err := dm.client.Get(fmt.Sprintf("http://localhost/containers/%s/stats?stream=0&one-shot=1", ctr.IdShort))

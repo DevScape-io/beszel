@@ -141,6 +141,59 @@ detect_architecture() {
   echo "$arch"
 }
 
+# Print the latest release version (without leading "v") or nothing on failure.
+# Tries get.beszel.dev, then the GitHub API, then the releases/latest redirect on $GITHUB_URL.
+get_latest_version() {
+  ver=$(curl -fsS --connect-timeout 10 --max-time 30 "https://get.beszel.dev/latest-version" 2>/dev/null) || ver=""
+  if [ -z "$ver" ]; then
+    ver=$(curl -fsS --connect-timeout 10 --max-time 30 "https://api.github.com/repos/henrygd/beszel/releases/latest" 2>/dev/null |
+      grep -o '"tag_name": *"v[^"]*"' | head -n 1 | cut -d'"' -f4) || ver=""
+  fi
+  if [ -z "$ver" ]; then
+    ver=$(curl -fsSIL -o /dev/null -w '%{url_effective}' --connect-timeout 10 --max-time 30 \
+      "$GITHUB_URL/henrygd/beszel/releases/latest" 2>/dev/null | sed -n 's|.*/tag/||p') || ver=""
+  fi
+  ver=$(printf '%s' "$ver" | tr -d '[:space:]' | sed 's/^v//')
+  # Only accept a plausible version string
+  if printf '%s' "$ver" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$'; then
+    echo "$ver"
+  fi
+}
+
+# Print the SHA-256 of a file using sha256sum (Linux) or sha256 -q (FreeBSD).
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  elif command -v sha256 >/dev/null 2>&1; then
+    sha256 -q "$1"
+  else
+    return 1
+  fi
+}
+
+# verify_checksum <checksums file> <archive name> <archive path>
+# Returns 0 only if the archive's SHA-256 matches its entry in the checksums file.
+verify_checksum() {
+  expected=$(awk -v name="$2" '$2 == name { print $1 }' "$1" | head -n 1)
+  if [ -z "$expected" ] || ! printf '%s' "$expected" | grep -qE '^[a-fA-F0-9]{64}$'; then
+    echo "Checksum for $2 not found or invalid in checksums file." >&2
+    return 1
+  fi
+  if ! actual=$(sha256_of "$3") || [ -z "$actual" ]; then
+    echo "Could not compute SHA-256 of $3 (no sha256sum or sha256 utility found)." >&2
+    return 1
+  fi
+  expected=$(printf '%s' "$expected" | tr '[:upper:]' '[:lower:]')
+  actual=$(printf '%s' "$actual" | tr '[:upper:]' '[:lower:]')
+  if [ "$expected" != "$actual" ]; then
+    echo "Checksum mismatch for $2:" >&2
+    echo "  expected: $expected" >&2
+    echo "  actual:   $actual" >&2
+    return 1
+  fi
+  return 0
+}
+
 # Build sudo args by properly quoting everything
 build_sudo_args() {
   QUOTED_ARGS=""
@@ -192,9 +245,12 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     -p)
-      shift
-      PORT="$1"
-      shift
+      if [ $# -lt 2 ] || [ -z "$2" ]; then
+        echo "Error: -p requires a port number" >&2
+        exit 1
+      fi
+      PORT="$2"
+      shift 2
       ;;
     -c | --mirror)
       shift
@@ -216,6 +272,18 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Validate the port number
+case "$PORT" in
+  '' | *[!0-9]*)
+    echo "Error: invalid port '$PORT' (must be a number between 1 and 65535)" >&2
+    exit 1
+    ;;
+esac
+if [ ${#PORT} -gt 5 ] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  echo "Error: invalid port '$PORT' (must be a number between 1 and 65535)" >&2
+  exit 1
+fi
+
 # Set paths based on operating system
 if is_freebsd; then
   HUB_DIR="/usr/local/etc/beszel"
@@ -227,6 +295,18 @@ fi
 
 # Uninstall process
 if [ "$UNINSTALL" = true ]; then
+  # Confirm when run interactively; non-interactive runs proceed for automation
+  if [ -t 0 ]; then
+    printf "This will permanently delete %s, which includes all hub data. Continue? [y/N] " "$HUB_DIR"
+    read -r CONFIRM_UNINSTALL || CONFIRM_UNINSTALL=""
+    case "$CONFIRM_UNINSTALL" in
+      [yY] | [yY][eE][sS]) ;;
+      *)
+        echo "Uninstall cancelled."
+        exit 1
+        ;;
+    esac
+  fi
   if is_freebsd; then
     echo "Stopping and disabling the Beszel Hub service..."
     service beszel-hub stop 2>/dev/null
@@ -253,8 +333,8 @@ if [ "$UNINSTALL" = true ]; then
   else
     # Stop and disable the Beszel Hub service
     echo "Stopping and disabling the Beszel Hub service..."
-    systemctl stop beszel-hub.service
-    systemctl disable beszel-hub.service
+    systemctl stop beszel-hub.service 2>/dev/null || true
+    systemctl disable beszel-hub.service 2>/dev/null || true
 
     # Remove the systemd service file
     echo "Removing the systemd service file..."
@@ -337,9 +417,32 @@ OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(detect_architecture)
 FILE_NAME="beszel_${OS}_${ARCH}.tar.gz"
 
+if ! command -v sha256sum >/dev/null 2>&1 && ! command -v sha256 >/dev/null 2>&1; then
+  echo "No SHA256 checksum utility found (need sha256sum or sha256)."
+  exit 1
+fi
+
+INSTALL_VERSION=$(get_latest_version)
+if [ -z "$INSTALL_VERSION" ]; then
+  echo "Failed to determine the latest Beszel version."
+  echo "Try again with --mirror (or --mirror <url>) if GitHub is not reachable."
+  exit 1
+fi
+echo "Installing Beszel Hub v${INSTALL_VERSION}..."
+
 TEMP_DIR=$(mktemp -d)
 ARCHIVE_PATH="$TEMP_DIR/$FILE_NAME"
-DOWNLOAD_URL="$GITHUB_URL/henrygd/beszel/releases/latest/download/$FILE_NAME"
+RELEASE_URL="$GITHUB_URL/henrygd/beszel/releases/download/v${INSTALL_VERSION}"
+DOWNLOAD_URL="$RELEASE_URL/$FILE_NAME"
+CHECKSUMS_URL="$RELEASE_URL/beszel_${INSTALL_VERSION}_checksums.txt"
+
+if ! curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 60 "$CHECKSUMS_URL" -o "$TEMP_DIR/checksums.txt"; then
+  echo "Failed to download checksums from:"
+  echo "$CHECKSUMS_URL"
+  echo "Try again with --mirror (or --mirror <url>) if GitHub is not reachable."
+  rm -rf "$TEMP_DIR"
+  exit 1
+fi
 
 if ! curl -fL# --retry 3 --retry-delay 2 --connect-timeout 10 "$DOWNLOAD_URL" -o "$ARCHIVE_PATH"; then
   echo "Failed to download the Beszel Hub from:"
@@ -348,6 +451,13 @@ if ! curl -fL# --retry 3 --retry-delay 2 --connect-timeout 10 "$DOWNLOAD_URL" -o
   rm -rf "$TEMP_DIR"
   exit 1
 fi
+
+if ! verify_checksum "$TEMP_DIR/checksums.txt" "$FILE_NAME" "$ARCHIVE_PATH"; then
+  echo "Aborting: the downloaded archive failed SHA-256 verification."
+  rm -rf "$TEMP_DIR"
+  exit 1
+fi
+echo "Checksum verified."
 
 if ! tar -tzf "$ARCHIVE_PATH" >/dev/null 2>&1; then
   echo "Downloaded archive is invalid or incomplete (possible network/proxy issue)."

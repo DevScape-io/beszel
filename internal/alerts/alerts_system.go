@@ -3,6 +3,7 @@ package alerts
 import (
 	"encoding/json"
 	"fmt"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -72,7 +73,8 @@ func (am *AlertManager) HandleSystemAlerts(systemRecord *core.Record, data *syst
 		case "Disk":
 			maxUsedPct := data.Info.DiskPct
 			for _, fs := range data.Stats.ExtraFs {
-				if fs == nil {
+				// skip entries without a total size to avoid +Inf/NaN usage
+				if fs == nil || fs.DiskTotal <= 0 {
 					continue
 				}
 				usedPct := fs.DiskUsed / fs.DiskTotal * 100
@@ -388,6 +390,16 @@ func hasRepresentativeBattery(legacy [2]uint8, batteries map[string]uint8) bool 
 }
 
 func (am *AlertManager) sendSystemAlert(alert SystemAlertData) {
+	// Runs in its own goroutine; a panic here must not crash the hub.
+	defer func() {
+		if r := recover(); r != nil {
+			systemID := ""
+			if alert.systemRecord != nil {
+				systemID = alert.systemRecord.Id
+			}
+			am.hub.Logger().Error("Recovered from panic sending system alert", "system", systemID, "alert", alert.name, "panic", r, "stack", string(debug.Stack()))
+		}
+	}()
 	// log.Printf("Sending alert %s: val %f | count %d | threshold %f\n", alert.name, alert.val, alert.count, alert.threshold)
 	systemName := alert.systemRecord.GetString("name")
 
@@ -434,7 +446,7 @@ func (am *AlertManager) sendSystemAlert(alert SystemAlertData) {
 	body := fmt.Sprintf("%s averaged %.2f%s for the previous %v %s.", alert.descriptor, alert.val, alert.unit, alert.min, minutesLabel)
 
 	if err := am.setAlertTriggered(alert.alertData, alert.triggered); err != nil {
-		// app.Logger().Error("failed to save alert record", "err", err)
+		am.hub.Logger().Error("Failed to save alert record", "system", alert.systemRecord.Id, "alert", alert.name, "err", err)
 		return
 	}
 	am.SendAlert(AlertMessageData{

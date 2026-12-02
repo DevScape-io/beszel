@@ -169,6 +169,7 @@ func (h *Hub) GetSSHKey(dataDir string) (ssh.Signer, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to parse private key: %s", err)
 		}
+		h.restrictKeyPermissions(privateKeyPath)
 		pubKeyBytes := ssh.MarshalAuthorizedKey(private.PublicKey())
 		h.pubKey = strings.TrimSuffix(string(pubKeyBytes), "\n")
 		return private, nil
@@ -200,6 +201,24 @@ func (h *Hub) GetSSHKey(dataDir string) (ssh.Signer, error) {
 	h.Logger().Info("Saved to: " + privateKeyPath)
 
 	return sshPrivate, err
+}
+
+// restrictKeyPermissions makes sure an existing private key file is not
+// accessible to group or others. Failures are logged and otherwise ignored.
+func (h *Hub) restrictKeyPermissions(keyPath string) {
+	info, err := os.Stat(keyPath)
+	if err != nil {
+		h.Logger().Warn("Failed to stat private key", "path", keyPath, "err", err)
+		return
+	}
+	if info.Mode().Perm()&0o077 == 0 {
+		return
+	}
+	if err := os.Chmod(keyPath, 0o600); err != nil {
+		h.Logger().Warn("Private key is accessible by other users and permissions could not be restricted", "path", keyPath, "mode", info.Mode().Perm().String(), "err", err)
+		return
+	}
+	h.Logger().Warn("Restricted private key permissions to 0600", "path", keyPath, "previous", info.Mode().Perm().String())
 }
 
 // MakeLink formats a link with the app URL and path segments.

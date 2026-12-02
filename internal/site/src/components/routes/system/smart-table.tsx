@@ -534,6 +534,7 @@ export default function DisksTable({ systemId }: { systemId?: string }) {
 						<div className="relative ms-auto w-full max-w-full md:w-64">
 							<Input
 								placeholder={t`Filter...`}
+								aria-label={t`Filter...`}
 								value={globalFilter}
 								onChange={(event) => table.setGlobalFilter(event.target.value)}
 								className="px-4 w-full max-w-full md:w-64"

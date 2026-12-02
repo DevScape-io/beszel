@@ -54,7 +54,8 @@ export function MemoryChart({
 		>
 			<AreaChartDefault
 				chartData={chartData}
-				domain={[0, totalMem]}
+				// avoid a [0, 0] domain when there's no data yet; fall back to the chart default
+				domain={totalMem > 0 ? [0, totalMem] : undefined}
 				itemSorter={(a, b) => a.order - b.order}
 				maxToggled={showMax}
 				showTotal={true}

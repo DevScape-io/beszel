@@ -44,13 +44,15 @@ const App = memo(() => {
 			$authenticated.set(pb.authStore.isValid)
 		})
 		// get general info for authenticated users, such as public key and version
-		pb.send<BeszelInfo>("/api/beszel/info", {}).then((data) => {
-			$publicKey.set(data.key)
-			// check for updates if enabled
-			if (data.cu && isAdmin()) {
-				pb.send<UpdateInfo>("/api/beszel/update", {}).then($newVersion.set)
-			}
-		})
+		pb.send<BeszelInfo>("/api/beszel/info", {})
+			.then((data) => {
+				$publicKey.set(data.key)
+				// check for updates if enabled
+				if (data.cu && isAdmin()) {
+					pb.send<UpdateInfo>("/api/beszel/update", {}).then($newVersion.set)
+				}
+			})
+			.catch((error) => console.error("Failed to fetch hub info:", error))
 		// get user settings
 		updateUserSettings()
 		// need to get system list before alerts
@@ -76,7 +78,8 @@ const App = memo(() => {
 	} else if (page.route === "home") {
 		return <Home />
 	} else if (page.route === "system") {
-		return <SystemDetail id={page.params.id} />
+		// key remounts on id change so the previous system's state is never shown for a new id
+		return <SystemDetail key={page.params.id} id={page.params.id} />
 	} else if (page.route === "containers") {
 		return <Containers />
 	} else if (page.route === "smart") {

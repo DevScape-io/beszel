@@ -90,7 +90,10 @@ func resolveContainerNames(list []*container.ApiInfo, tmpl *containerNameTemplat
 	candidates := make(map[*container.ApiInfo]string, len(list))
 	fromLabel := make(map[*container.ApiInfo]bool, len(list))
 	for _, ctr := range list {
-		dockerName := ctr.Names[0][1:]
+		if len(ctr.Names) == 0 || len(ctr.Names[0]) == 0 {
+			continue
+		}
+		dockerName := strings.TrimPrefix(ctr.Names[0], "/")
 		ctr.DisplayName = dockerName
 		if excluded(dockerName) {
 			continue
@@ -111,7 +114,7 @@ func resolveContainerNames(list []*container.ApiInfo, tmpl *containerNameTemplat
 		}
 		for ctr := range fromLabel {
 			if counts[candidates[ctr]] > 1 {
-				candidates[ctr] = ctr.Names[0][1:]
+				candidates[ctr] = strings.TrimPrefix(ctr.Names[0], "/")
 				delete(fromLabel, ctr)
 				changed = true
 			}

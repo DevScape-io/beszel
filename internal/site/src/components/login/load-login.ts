@@ -1,4 +1,5 @@
 import type PocketBase from "pocketbase"
+import type { AuthMethodsList } from "pocketbase"
 
 interface LoginContext {
 	route?: string
@@ -6,6 +7,14 @@ interface LoginContext {
 	loggedOut: boolean
 	/** Server has AUTO_LOGIN or TRUSTED_AUTH_HEADER configured. */
 	autoLogin: boolean
+}
+
+/** Used when auth methods can't be fetched, so the password form is still shown. */
+const fallbackAuthMethods: AuthMethodsList = {
+	mfa: { enabled: false, duration: 0 },
+	otp: { enabled: false, duration: 0 },
+	password: { enabled: true, identityFields: ["email"] },
+	oauth2: { enabled: false, providers: [] },
 }
 
 /**
@@ -22,7 +31,16 @@ export async function loadLogin(
 		pb
 			.send<{ firstRun: boolean }>("/api/beszel/first-run", { signal, requestKey: null })
 			.catch(() => ({ firstRun: false })),
-		pb.collection("users").listAuthMethods({ signal, requestKey: null }),
+		pb
+			.collection("users")
+			.listAuthMethods({ signal, requestKey: null })
+			.catch((error): AuthMethodsList => {
+				// keep abort behavior: the caller ignores errors after unmount
+				if (signal.aborted || error?.isAbort) throw error
+				console.error(error)
+				// fall back to password login so the page is never blank
+				return fallbackAuthMethods
+			}),
 	])
 	const result = { firstRun, authMethods, authenticated: false }
 	// Only probe when the server can authenticate an anonymous request. Other flows are

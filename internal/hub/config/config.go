@@ -2,10 +2,13 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"uuid"
 
 	"github.com/henrygd/beszel/internal/entities/system"
@@ -34,6 +37,11 @@ func SyncSystems(e *core.ServeEvent) error {
 	configPath := filepath.Join(h.DataDir(), "config.yml")
 	configData, err := os.ReadFile(configPath)
 	if err != nil {
+		// A missing config.yml is normal. Other read errors are logged but don't
+		// prevent the hub from starting.
+		if !errors.Is(err, fs.ErrNotExist) {
+			h.Logger().Error("Failed to read config.yml", "path", configPath, "err", err)
+		}
 		return nil
 	}
 
@@ -42,6 +50,17 @@ func SyncSystems(e *core.ServeEvent) error {
 	if err != nil {
 		return fmt.Errorf("failed to parse config.yml: %v", err)
 	}
+
+	// Skip entries without a host rather than failing hub startup.
+	validSystems := config.Systems[:0]
+	for _, sys := range config.Systems {
+		if strings.TrimSpace(sys.Host) == "" {
+			h.Logger().Warn("Skipping system in config.yml with empty host", "name", sys.Name)
+			continue
+		}
+		validSystems = append(validSystems, sys)
+	}
+	config.Systems = validSystems
 
 	if len(config.Systems) == 0 {
 		log.Println("No systems defined in config.yml.")

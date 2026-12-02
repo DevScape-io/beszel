@@ -37,7 +37,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { isReadOnlyUser, pb } from "@/lib/api"
 import { SystemStatus } from "@/lib/enums"
 import { $alerts } from "@/lib/stores"
-import { cn, copyToClipboard } from "@/lib/utils"
+import { cn, copyToClipboard, failedActionToast } from "@/lib/utils"
 import type { SystemRecord } from "@/types"
 
 /** Menu item that opens the alerts sheet; the bell is filled when the system has alerts configured. */
@@ -116,9 +116,11 @@ export const ActionsButton = memo(({ system, variant = "ghost", showAlerts = fal
 						<DropdownMenuItem
 							className={cn(isReadOnlyUser() && "hidden")}
 							onClick={() => {
-								pb.collection("systems").update(id, {
-									status: status === SystemStatus.Paused ? SystemStatus.Pending : SystemStatus.Paused,
-								})
+								pb.collection("systems")
+									.update(id, {
+										status: status === SystemStatus.Paused ? SystemStatus.Pending : SystemStatus.Paused,
+									})
+									.catch(failedActionToast)
 							}}
 						>
 							{status === SystemStatus.Paused ? (
@@ -180,7 +182,7 @@ export const ActionsButton = memo(({ system, variant = "ghost", showAlerts = fal
 							</AlertDialogCancel>
 							<AlertDialogAction
 								className={cn(buttonVariants({ variant: "destructive" }))}
-								onClick={() => deleteSystem(system)}
+								onClick={() => deleteSystem(system).catch(failedActionToast)}
 							>
 								<Trans>Continue</Trans>
 							</AlertDialogAction>

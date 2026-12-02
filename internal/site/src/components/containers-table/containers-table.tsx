@@ -196,6 +196,7 @@ export default function ContainersTable({ systemId }: { systemId?: string }) {
 					<div className="relative ms-auto w-full max-w-full md:w-64">
 						<Input
 							placeholder={t`Filter...`}
+							aria-label={t`Filter...`}
 							value={globalFilter}
 							onChange={(e) => table.setGlobalFilter(e.target.value)}
 							className="ps-4 pe-10 w-full"

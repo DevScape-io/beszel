@@ -104,7 +104,7 @@ export function UserAuthForm({
 				if (isFirstRun) {
 					// check that passwords match
 					if (password !== passwordConfirm) {
-						const msg = "Passwords do not match"
+						const msg = t`Passwords do not match`
 						setErrors({ passwordConfirm: msg })
 						return
 					}
@@ -262,7 +262,7 @@ export function UserAuthForm({
 									placeholder={t`Password`}
 									required
 									type="password"
-									autoComplete="current-password"
+									autoComplete={isFirstRun ? "new-password" : "current-password"}
 									disabled={isLoading || isOauthLoading}
 									className={cn("ps-9", errors?.password && "border-red-500")}
 								/>
@@ -280,7 +280,7 @@ export function UserAuthForm({
 										placeholder={t`Confirm password`}
 										required
 										type="password"
-										autoComplete="current-password"
+										autoComplete="new-password"
 										disabled={isLoading || isOauthLoading}
 										className={cn("ps-9", errors?.password && "border-red-500")}
 									/>
@@ -392,6 +392,8 @@ export function UserAuthForm({
 									Please see{" "}
 									<a
 										href="https://beszel.dev/guide/oauth"
+										target="_blank"
+										rel="noopener noreferrer"
 										className={cn(buttonVariants({ variant: "link" }), "p-0 h-auto")}
 									>
 										the documentation

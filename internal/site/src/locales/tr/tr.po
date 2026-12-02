@@ -252,13 +252,13 @@ msgstr "Emin misiniz?"
 msgid "Automatic copy requires a secure context."
 msgstr "Otomatik kopyalama güvenli bir bağlam gerektirir."
 
-#: src/components/routes/system/storage-pools-table.tsx
-msgctxt "Disk space available"
+#. Package version available to install
+#: src/components/routes/system/package-updates-table.tsx
 msgid "Available"
 msgstr "Kullanılabilir"
 
-#. Package version available to install
-#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+msgctxt "Disk space available"
 msgid "Available"
 msgstr "Kullanılabilir"
 
@@ -539,6 +539,7 @@ msgid "Click on a system to view more information."
 msgstr "Daha fazla bilgi görmek için bir sisteme tıklayın."
 
 #: src/components/ui/input-copy.tsx
+#: src/components/ui/input-copy.tsx
 msgid "Click to copy"
 msgstr "Kopyalamak için tıklayın"
 
@@ -584,6 +585,7 @@ msgstr "Konteyner"
 msgid "Container Health"
 msgstr "Konteyner Sağlığı"
 
+#: src/components/navbar.tsx
 #: src/components/routes/system.tsx
 msgid "Containers"
 msgstr "Konteynerler"
@@ -778,6 +780,7 @@ msgstr "Varsayılan zaman dilimi"
 
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/notifications.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/system-actions-button.tsx
@@ -951,6 +954,7 @@ msgstr "Geçici"
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/systemd-table/systemd-table.tsx
+#: src/lib/utils.ts
 msgid "Error"
 msgstr "Hata"
 
@@ -1063,14 +1067,24 @@ msgid "Fans"
 msgstr "Fanlar"
 
 #: src/components/containers-table/containers-table.tsx
+#: src/components/containers-table/containers-table.tsx
+#: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/settings/alerts-history-data-table.tsx
+#: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/chart-card.tsx
 #: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/package-updates-table.tsx
+#: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
 #: src/components/routes/system/storage-pools-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
+#: src/components/routes/system/storage-pools-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
+#: src/components/systemd-table/systemd-table.tsx
+#: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
 msgid "Filter..."
 msgstr "Filtrele..."
@@ -1170,6 +1184,10 @@ msgstr "Zaman damgalarını gizle"
 #: src/components/token-value.tsx
 msgid "Hide token"
 msgstr "Belirteci gizle"
+
+#: src/components/navbar.tsx
+msgid "Home"
+msgstr ""
 
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
@@ -1445,6 +1463,7 @@ msgstr "Ağ monitörü kaybı"
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
+#: src/components/navbar.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/network-monitors-table.tsx
@@ -1571,6 +1590,10 @@ msgstr "Tek kullanımlık şifre"
 msgid "Open menu"
 msgstr "Menüyü aç"
 
+#: src/components/navbar.tsx
+msgid "Open Menu"
+msgstr ""
+
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Optional. Defaults to the agent's system resolver."
 msgstr "İsteğe bağlı. Varsayılan olarak ajanın sistem çözümleyicisi kullanılır."
@@ -1640,6 +1663,10 @@ msgstr "Parola 72 bayttan küçük olmalıdır."
 msgid "Password reset request received"
 msgstr "Şifre sıfırlama isteği alındı"
 
+#: src/components/login/auth-form.tsx
+msgid "Passwords do not match"
+msgstr ""
+
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Past"
 msgstr "Geçmiş"
@@ -1696,6 +1723,7 @@ msgid "Please <0>configure an SMTP server</0> to ensure alerts are delivered."
 msgstr "Uyarıların teslim edilmesini sağlamak için lütfen bir SMTP sunucusu <0>yapılandırın</0>."
 
 #: src/components/alerts/alerts-sheet.tsx
+#: src/lib/utils.ts
 msgid "Please check logs for more details."
 msgstr "Daha fazla ayrıntı için lütfen günlükleri kontrol edin."
 
@@ -1878,6 +1906,10 @@ msgstr "Yeniden başlatmalar"
 msgid "Resume"
 msgstr "Devam et"
 
+#: src/components/routes/system.tsx
+msgid "Return to dashboard"
+msgstr ""
+
 #: src/components/token-value.tsx
 #: src/components/token-value.tsx
 msgid "Reveal token"
@@ -1906,6 +1938,10 @@ msgstr "Sayfa başına satır"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Runtime Metrics"
 msgstr "Çalışma Zamanı Metrikleri"
+
+#: src/components/navbar.tsx
+msgid "S.M.A.R.T."
+msgstr ""
 
 #: src/components/routes/system/smart-table.tsx
 msgid "S.M.A.R.T. Details"
@@ -1948,6 +1984,7 @@ msgstr "Bildirimlerin gönderilmeyeceği sessiz saatleri zamanlayın, örneğin 
 msgid "Schedule quiet hours where notifications will not be sent."
 msgstr "Bildirimlerin gönderilmeyeceği sessiz saatleri zamanlayın."
 
+#: src/components/navbar.tsx
 #: src/components/navbar.tsx
 msgid "Search"
 msgstr "Ara"
@@ -2052,6 +2089,7 @@ msgstr "Heartbeat izlemeyi etkinleştirmek için Beszel hub'ınızda aşağıdak
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx
 #: src/components/navbar.tsx
+#: src/components/navbar.tsx
 #: src/components/routes/settings/layout.tsx
 #: src/components/routes/settings/layout.tsx
 msgid "Settings"
@@ -2144,6 +2182,10 @@ msgstr "Sistem fan hızları (RPM)"
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "System load averages over time"
 msgstr "Zaman içindeki sistem yükü ortalamaları"
+
+#: src/components/routes/system.tsx
+msgid "System not found"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Systemd Services"
@@ -2489,6 +2531,10 @@ msgstr "Kendinden imzalı sertifikalar için kullanın."
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Used"
 msgstr "Kullanıldı"
+
+#: src/components/navbar.tsx
+msgid "User Actions"
+msgstr ""
 
 #: src/components/command-palette.tsx
 #: src/components/navbar.tsx

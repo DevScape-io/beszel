@@ -2,9 +2,11 @@
 package alerts
 
 import (
+	"errors"
 	"fmt"
 	"net/mail"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -239,9 +241,11 @@ func (am *AlertManager) SendAlert(data AlertMessageData) error {
 	if err := record.UnmarshalJSONField("settings", &userAlertSettings); err != nil {
 		am.hub.Logger().Error("Failed to unmarshal user settings", "err", err)
 	}
+	webhooks := trimNonEmpty(userAlertSettings.Webhooks)
+	emails := trimNonEmpty(userAlertSettings.Emails)
 	// send alerts via webhooks
 	send := sendPublicNotification
-	if len(userAlertSettings.Webhooks) > 0 {
+	if len(webhooks) > 0 {
 		// Read the owner's current role at delivery time, including for URLs
 		// saved before an admin was demoted. Never fall back on lookup failure.
 		owner, err := am.hub.FindRecordById("users", data.UserID)
@@ -252,17 +256,17 @@ func (am *AlertManager) SendAlert(data AlertMessageData) error {
 			send = shoutrrr.Send
 		}
 	}
-	for _, webhook := range userAlertSettings.Webhooks {
+	for _, webhook := range webhooks {
 		if err := am.sendShoutrrrAlert(webhook, data.Title, data.Message, data.Link, data.LinkText, send); err != nil {
 			am.hub.Logger().Error("Failed to send shoutrrr alert", "err", err)
 		}
 	}
 	// send alerts via email
-	if len(userAlertSettings.Emails) == 0 {
+	if len(emails) == 0 {
 		return nil
 	}
-	addresses := []mail.Address{}
-	for _, address := range userAlertSettings.Emails {
+	addresses := make([]mail.Address, 0, len(emails))
+	for _, address := range emails {
 		addresses = append(addresses, mail.Address{Address: address})
 	}
 	message := mailer.Message{
@@ -293,16 +297,30 @@ func (am *AlertManager) SendAlert(data AlertMessageData) error {
 	return nil
 }
 
+// trimNonEmpty returns the values with surrounding whitespace removed, omitting
+// empty entries.
+func trimNonEmpty(values []string) []string {
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // SendShoutrrrAlert sends an alert via a Shoutrrr URL
 func (am *AlertManager) SendShoutrrrAlert(notificationUrl, title, message, link, linkText string) error {
 	return am.sendShoutrrrAlert(notificationUrl, title, message, link, linkText, shoutrrr.Send)
 }
 
 func (am *AlertManager) sendShoutrrrAlert(notificationUrl, title, message, link, linkText string, send func(string, string) error) error {
-	// Parse the URL
+	// Parse the URL. Don't include the parse error, which can echo the raw URL
+	// (and any webhook token in it), in the returned error.
+	notificationUrl = strings.TrimSpace(notificationUrl)
 	parsedURL, err := url.Parse(notificationUrl)
 	if err != nil {
-		return fmt.Errorf("error parsing URL: %v", err)
+		return errors.New("error parsing URL")
 	}
 	scheme := parsedURL.Scheme
 	queryParams := parsedURL.Query()

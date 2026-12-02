@@ -1,5 +1,8 @@
 import { memo, useState } from "react"
 import { Trans } from "@lingui/react/macro"
+import { useStore } from "@nanostores/react"
+import { $allSystemsById, $allSystemsByName, $systemsLoaded } from "@/lib/stores"
+import { basePath, Link } from "@/components/router"
 import { compareSemVer, parseSemVer, supportsNetworkMonitors } from "@/lib/utils"
 import { SystemStatus } from "@/lib/enums"
 import type { GPUData } from "@/types"
@@ -63,8 +66,22 @@ export default memo(function SystemDetail({ id }: { id: string }) {
 	// extra margin to add to bottom of page, specifically for temperature chart,
 	// where the tooltip can go past the bottom of the page if lots of sensors
 	const [pageBottomExtraMargin, setPageBottomExtraMargin] = useState(0)
+	const systemsLoaded = useStore($systemsLoaded)
 
 	if (!system.id) {
+		// systems have loaded but none match the route param (id or legacy name slug)
+		if (systemsLoaded && !$allSystemsById.get()[id] && !$allSystemsByName.get()[id]) {
+			return (
+				<div className="text-center my-14 grid gap-3">
+					<h1 className="text-2xl font-medium">
+						<Trans>System not found</Trans>
+					</h1>
+					<Link href={basePath} className="link">
+						<Trans>Return to dashboard</Trans>
+					</Link>
+				</div>
+			)
+		}
 		return null
 	}
 

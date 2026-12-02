@@ -655,10 +655,14 @@ func (rm *RecordManager) AverageContainerStats(db dbx.Builder, records RecordIds
 	for _, rec := range records {
 		row.Stats = row.Stats[:0]
 		params["id"] = rec.Id
-		db.NewQuery("SELECT stats FROM container_stats WHERE id = {:id}").Bind(params).One(&row)
+		// Skip rows that can't be loaded or decoded rather than discarding the
+		// whole batch. Only rows actually used count toward the average.
+		if err := db.NewQuery("SELECT stats FROM container_stats WHERE id = {:id}").Bind(params).One(&row); err != nil {
+			continue
+		}
 		var cs []container.Stats
 		if err := json.Unmarshal(row.Stats, &cs); err != nil {
-			return []container.Stats{}
+			continue
 		}
 		allStats = append(allStats, cs)
 	}

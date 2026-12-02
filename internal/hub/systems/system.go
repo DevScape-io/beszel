@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"log/slog"
 	"maps"
 	"math/rand"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -59,6 +61,7 @@ type System struct {
 	smartInterval  time.Duration                  // Interval for periodic SMART data updates
 	zfsFetching    atomic.Bool                    // True if ZFS pools are currently being fetched
 	zfsInterval    time.Duration                  // Interval for periodic ZFS detail data updates
+	updating       atomic.Bool                    // True while update() is running; prevents overlapping updates
 
 	// A fresh connection needs a full monitor configuration sync.
 	monitorsNeedSync atomic.Bool
@@ -160,8 +163,40 @@ func (sys *System) StartUpdater() {
 	}
 }
 
-// update updates the system data and records.
-func (sys *System) update() error {
+// logger returns the hub logger, or the default logger if the system is not
+// attached to a manager (only expected in tests).
+func (sys *System) logger() *slog.Logger {
+	if sys.manager != nil && sys.manager.hub != nil {
+		return sys.manager.hub.Logger()
+	}
+	return slog.Default()
+}
+
+// panicToError logs a recovered panic value with its stack trace and returns
+// it as an error. It must be called directly from a deferred function.
+func (sys *System) panicToError(where string, r any) error {
+	sys.logger().Error("Recovered from panic", "system", sys.Id, "where", where, "panic", r, "stack", string(debug.Stack()))
+	return fmt.Errorf("panic during %s: %v", where, r)
+}
+
+// update updates the system data and records. A panic during the update is
+// recovered and returned as an error so the caller's normal failure path runs.
+// Overlapping updates for the same system are skipped.
+func (sys *System) update() (err error) {
+	if !sys.updating.CompareAndSwap(false, true) {
+		return nil
+	}
+	defer sys.updating.Store(false)
+	defer func() {
+		if r := recover(); r != nil {
+			err = sys.panicToError("system update", r)
+		}
+	}()
+	return sys.doUpdate()
+}
+
+// doUpdate performs the actual system update. Use update() instead.
+func (sys *System) doUpdate() error {
 	if sys.GetStatus() == paused {
 		sys.handlePaused()
 		return nil
@@ -223,6 +258,11 @@ func (sys *System) update() error {
 			sys.manager.hub.Logger().Info("SMART fetch", "system", sys.Id, "interval", sys.smartInterval.String())
 			go func() {
 				defer sys.smartFetching.Store(false)
+				defer func() {
+					if r := recover(); r != nil {
+						_ = sys.panicToError("SMART fetch", r)
+					}
+				}()
 				_ = sys.FetchAndSaveSmartDevices()
 			}()
 		}
@@ -237,6 +277,11 @@ func (sys *System) update() error {
 			sys.manager.hub.Logger().Info("ZFS fetch", "system", sys.Id, "interval", sys.zfsInterval.String())
 			go func() {
 				defer sys.zfsFetching.Store(false)
+				defer func() {
+					if r := recover(); r != nil {
+						_ = sys.panicToError("ZFS fetch", r)
+					}
+				}()
 				_ = sys.FetchAndSaveZfsPools(false)
 			}()
 		}
@@ -1019,8 +1064,13 @@ func (sys *System) runSSHOperation(retries int, operation func(*ssh.Session) (bo
 		// per-system updater indefinitely with no error and no re-dial until the
 		// hub is restarted (issue #2041). On timeout we tear down the connection
 		// so the blocked read unwinds and the system is re-dialed on the next tick.
-		retry, opErr := runWithTimeout(sshOperationTimeout, func() (bool, error) {
+		retry, opErr := runWithTimeout(sshOperationTimeout, func() (retry bool, err error) {
 			defer session.Close()
+			defer func() {
+				if r := recover(); r != nil {
+					retry, err = false, sys.panicToError("ssh operation", r)
+				}
+			}()
 			return operation(session)
 		}, func() { sshTransport.CloseClient(client) })
 
@@ -1060,6 +1110,14 @@ func runWithTimeout(timeout time.Duration, op func() (bool, error), onTimeout fu
 	// Buffered so the op goroutine never leaks even when we return on timeout.
 	done := make(chan opResult, 1)
 	go func() {
+		// Fallback: recover so a panic in op surfaces as an error on done instead
+		// of crashing the process or leaving the caller waiting.
+		defer func() {
+			if p := recover(); p != nil {
+				slog.Default().Error("Recovered from panic in SSH operation", "panic", p, "stack", string(debug.Stack()))
+				done <- opResult{retry: false, err: fmt.Errorf("panic during ssh operation: %v", p)}
+			}
+		}()
 		r, e := op()
 		done <- opResult{retry: r, err: e}
 	}()

@@ -205,6 +205,7 @@ export default function SystemdTable({ systemId }: { systemId?: string }) {
 					</div>
 					<Input
 						placeholder={t`Filter...`}
+						aria-label={t`Filter...`}
 						value={globalFilter}
 						onChange={(e) => table.setGlobalFilter(e.target.value)}
 						className="ms-auto px-4 w-full max-w-full md:w-64"

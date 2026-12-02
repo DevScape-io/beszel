@@ -190,7 +190,8 @@ export default memo(function CommandPalette({ open, setOpen }: { open: boolean; 
 						<CommandItem
 							keywords={["help", "oauth", "oidc"]}
 							onSelect={() => {
-								window.location.href = "https://beszel.dev/guide/what-is-beszel"
+								setOpen(false)
+								window.open("https://beszel.dev/guide/what-is-beszel", "_blank", "noopener,noreferrer")
 							}}
 						>
 							<BookIcon className="me-2 size-4" />
