@@ -168,6 +168,8 @@ func findIoDevice(filesystem string, diskIoCounters map[string]disk.IOCountersSt
 
 // Sets start values for disk I/O stats.
 func (a *Agent) initializeDiskIoStats(diskIoCounters map[string]disk.IOCountersStat) {
+	// reset names so repeated calls (after invalid readings) don't add duplicates
+	a.fsNames = a.fsNames[:0]
 	for device, stats := range a.fsStats {
 		// skip if not in diskIoCounters
 		d, exists := diskIoCounters[device]

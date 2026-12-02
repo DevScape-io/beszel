@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
@@ -31,7 +32,10 @@ func (h *Hub) syncSystemsWithConfig() error {
 	configPath := filepath.Join(h.app.DataDir(), "config.yml")
 	configData, err := os.ReadFile(configPath)
 	if err != nil {
-		return nil
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("failed to read config.yml: %v", err)
 	}
 
 	var config Config
@@ -59,6 +63,21 @@ func (h *Hub) syncSystemsWithConfig() error {
 			userEmailToID[user.GetString("email")] = user.Id
 		}
 	}
+
+	// drop entries without a host; they would create unusable systems
+	validSystems := config.Systems[:0]
+	for _, sys := range config.Systems {
+		sys.Host = strings.TrimSpace(sys.Host)
+		if sys.Host == "" {
+			log.Printf("Skipping system %q in config.yml: host is required", sys.Name)
+			continue
+		}
+		if sys.Name == "" {
+			sys.Name = sys.Host
+		}
+		validSystems = append(validSystems, sys)
+	}
+	config.Systems = validSystems
 
 	// add default settings for systems if not defined in config
 	for i := range config.Systems {

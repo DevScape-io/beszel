@@ -3,8 +3,11 @@ package users
 
 import (
 	"beszel/migrations"
+	"errors"
 	"log"
 	"net/http"
+	"net/mail"
+	"strings"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
@@ -87,30 +90,48 @@ func (um *UserManager) CreateFirstUser(e *core.RequestEvent) error {
 	if err := e.BindBody(&data); err != nil {
 		return e.JSON(http.StatusBadRequest, map[string]string{"err": err.Error()})
 	}
+	data.Email = strings.TrimSpace(data.Email)
 	if data.Email == "" || data.Password == "" {
 		return e.JSON(http.StatusBadRequest, map[string]string{"err": "Bad request"})
 	}
+	if _, err := mail.ParseAddress(data.Email); err != nil {
+		return e.JSON(http.StatusBadRequest, map[string]string{"err": "Invalid email address"})
+	}
 
-	collection, _ := um.app.FindCollectionByNameOrId("users")
-	user := core.NewRecord(collection)
-	user.SetEmail(data.Email)
-	user.SetPassword(data.Password)
-	user.Set("role", "admin")
-	user.Set("verified", true)
-	if err := um.app.Save(user); err != nil {
-		return e.JSON(http.StatusInternalServerError, map[string]string{"err": err.Error()})
-	}
-	// create superuser using the email of the first user
-	collection, _ = um.app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
-	adminUser := core.NewRecord(collection)
-	adminUser.SetEmail(data.Email)
-	adminUser.SetPassword(data.Password)
-	if err := um.app.Save(adminUser); err != nil {
-		return e.JSON(http.StatusInternalServerError, map[string]string{"err": err.Error()})
-	}
-	// delete the intial superuser
-	if err := um.app.Delete(adminUsers[0]); err != nil {
-		return e.JSON(http.StatusInternalServerError, map[string]string{"err": err.Error()})
+	// run in a transaction so a failure part way through can't leave the hub without a usable account
+	err = um.app.RunInTransaction(func(txApp core.App) error {
+		// re-check inside the transaction to prevent concurrent requests from creating multiple admins
+		if total, err := txApp.CountRecords("users"); err != nil || total > 0 {
+			return errors.New("users already exist")
+		}
+		collection, err := txApp.FindCollectionByNameOrId("users")
+		if err != nil {
+			return err
+		}
+		user := core.NewRecord(collection)
+		user.SetEmail(data.Email)
+		user.SetPassword(data.Password)
+		user.Set("role", "admin")
+		user.Set("verified", true)
+		if err := txApp.Save(user); err != nil {
+			return err
+		}
+		// create superuser using the email of the first user
+		collection, err = txApp.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+		if err != nil {
+			return err
+		}
+		adminUser := core.NewRecord(collection)
+		adminUser.SetEmail(data.Email)
+		adminUser.SetPassword(data.Password)
+		if err := txApp.Save(adminUser); err != nil {
+			return err
+		}
+		// delete the intial superuser
+		return txApp.Delete(adminUsers[0])
+	})
+	if err != nil {
+		return e.JSON(http.StatusBadRequest, map[string]string{"err": err.Error()})
 	}
 	return e.JSON(http.StatusOK, map[string]string{"msg": "User created"})
 }

@@ -77,7 +77,7 @@ export function UserAuthForm({
 				if (isFirstRun) {
 					// check that passwords match
 					if (password !== passwordConfirm) {
-						let msg = "Passwords do not match"
+						let msg = t`Passwords do not match`
 						setErrors({ passwordConfirm: msg })
 						return
 					}
@@ -152,7 +152,7 @@ export function UserAuthForm({
 									placeholder={t`Password`}
 									required
 									type="password"
-									autoComplete="current-password"
+									autoComplete={isFirstRun ? "new-password" : "current-password"}
 									disabled={isLoading || isOauthLoading}
 									className="ps-9 lowercase"
 								/>
@@ -170,7 +170,7 @@ export function UserAuthForm({
 										placeholder={t`Confirm password`}
 										required
 										type="password"
-										autoComplete="current-password"
+										autoComplete="new-password"
 										disabled={isLoading || isOauthLoading}
 										className="ps-9 lowercase"
 									/>
@@ -180,7 +180,7 @@ export function UserAuthForm({
 							<div className="sr-only">
 								{/* honeypot */}
 								<label htmlFor="name"></label>
-								<input id="name" type="text" name="name" tabIndex={-1} />
+								<input id="name" type="text" name="name" tabIndex={-1} autoComplete="off" />
 							</div>
 							<button className={cn(buttonVariants())} disabled={isLoading}>
 								{isLoading ? (
@@ -293,6 +293,8 @@ export function UserAuthForm({
 									Please see{" "}
 									<a
 										href="https://beszel.dev/guide/oauth"
+										target="_blank"
+										rel="noopener noreferrer"
 										className={cn(buttonVariants({ variant: "link" }), "p-0 h-auto")}
 									>
 										the documentation

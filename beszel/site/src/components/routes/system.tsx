@@ -87,7 +87,7 @@ async function getStats<T>(collection: string, system: SystemRecord, chartTime: 
 }
 
 function dockerOrPodman(str: string, system: SystemRecord) {
-	if (system.info.p) {
+	if (system.info?.p) {
 		str = str.replace("docker", "podman").replace("Docker", "Podman")
 	}
 	return str
@@ -115,7 +115,7 @@ export default function SystemDetail({ name }: { name: string }) {
 	useEffect(() => {
 		document.title = `${name} / Beszel`
 		return () => {
-			$chartTime.set($userSettings.get().chartTime)
+			$chartTime.set($userSettings.get()?.chartTime || "1h")
 			// resetCharts()
 			setSystemStats([])
 			setContainerData([])
@@ -142,6 +142,9 @@ export default function SystemDetail({ name }: { name: string }) {
 		const matchingSystem = systems.find((s) => s.name === name) as SystemRecord
 		if (matchingSystem) {
 			setSystem(matchingSystem)
+		} else if (system.id) {
+			// don't keep showing a previously viewed system if the new one doesn't exist
+			setSystem({} as SystemRecord)
 		}
 	}, [name, system, systems])
 
@@ -150,11 +153,18 @@ export default function SystemDetail({ name }: { name: string }) {
 		if (!system.id) {
 			return
 		}
-		pb.collection<SystemRecord>("systems").subscribe(system.id, (e) => {
-			setSystem(e.record)
-		})
+		const unsub = pb
+			.collection<SystemRecord>("systems")
+			.subscribe(system.id, (e) => {
+				setSystem(e.record)
+			})
+			.catch((e) => {
+				console.error("subscribe system", e)
+				return undefined
+			})
 		return () => {
-			pb.collection("systems").unsubscribe(system.id)
+			// wait for the subscription to be established before removing it
+			unsub.then((fn) => fn?.())
 		}
 	}, [system.id])
 
@@ -177,12 +187,17 @@ export default function SystemDetail({ name }: { name: string }) {
 		if (!system.id || !chartTime) {
 			return
 		}
+		// ignore results of requests that finish after the system / time range changed
+		let cancelled = false
 		// loading: true
 		setChartLoading(true)
 		Promise.allSettled([
 			getStats<SystemStatsRecord>("system_stats", system, chartTime),
 			getStats<ContainerStatsRecord>("container_stats", system, chartTime),
 		]).then(([systemStats, containerStats]) => {
+			if (cancelled) {
+				return
+			}
 			// loading: false
 			setChartLoading(false)
 
@@ -215,6 +230,9 @@ export default function SystemDetail({ name }: { name: string }) {
 			}
 			makeContainerData(containerData)
 		})
+		return () => {
+			cancelled = true
+		}
 	}, [system, chartTime])
 
 	// make container stats for charts
@@ -229,7 +247,7 @@ export default function SystemDetail({ name }: { name: string }) {
 			created = new Date(created).getTime()
 			// @ts-ignore not dealing with this rn
 			let containerStats: ChartData["containerData"][0] = { created }
-			for (let container of stats) {
+			for (let container of stats ?? []) {
 				containerStats[container.n] = container
 			}
 			containerData.push(containerStats)
@@ -243,7 +261,9 @@ export default function SystemDetail({ name }: { name: string }) {
 			return []
 		}
 		let uptime: React.ReactNode
-		if (system.info.u < 172800) {
+		if (typeof system.info.u !== "number") {
+			uptime = undefined
+		} else if (system.info.u < 172800) {
 			const hours = Math.trunc(system.info.u / 3600)
 			uptime = <Plural value={hours} one="# hour" other="# hours" />
 		} else {
@@ -280,7 +300,10 @@ export default function SystemDetail({ name }: { name: string }) {
 			return
 		}
 		const tooltipHeight = (Object.keys(containerData[0]).length - 11) * 17.8 - 40
-		const wrapperEl = document.getElementById("chartwrap") as HTMLDivElement
+		const wrapperEl = document.getElementById("chartwrap") as HTMLDivElement | null
+		if (!wrapperEl) {
+			return
+		}
 		const wrapperRect = wrapperEl.getBoundingClientRect()
 		const chartRect = netCardRef.current.getBoundingClientRect()
 		const distanceToBottom = wrapperRect.bottom - chartRect.bottom
@@ -288,6 +311,10 @@ export default function SystemDetail({ name }: { name: string }) {
 	}, [netCardRef, containerData])
 
 	if (!system.id) {
+		// systems are loaded but none match the requested name
+		if (systems.length && !systems.some((s) => s.name === name)) {
+			return <h1 className="text-3xl text-center my-14">404</h1>
+		}
 		return null
 	}
 
@@ -593,7 +620,13 @@ function ContainerFilterBar() {
 
 	return (
 		<>
-			<Input placeholder={_(t`Filter...`)} className="ps-4 pe-8" value={containerFilter} onChange={handleChange} />
+			<Input
+				placeholder={_(t`Filter...`)}
+				aria-label={_(t`Filter...`)}
+				className="ps-4 pe-8"
+				value={containerFilter}
+				onChange={handleChange}
+			/>
 			{containerFilter && (
 				<Button
 					type="button"

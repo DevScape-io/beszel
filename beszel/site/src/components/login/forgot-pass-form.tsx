@@ -33,11 +33,12 @@ export default function ForgotPassword() {
 					title: t`Password reset request received`,
 					description: t`Check ${email} for a reset link.`,
 				})
+				// only clear the field on success so the user can correct a typo
+				setEmail("")
 			} catch (e) {
 				showLoginFaliedToast()
 			} finally {
 				setIsLoading(false)
-				setEmail("")
 			}
 		},
 		[email]

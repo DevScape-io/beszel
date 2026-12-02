@@ -6,6 +6,7 @@ import languages from "@/lib/languages"
 import { cn } from "@/lib/utils"
 import { useLingui } from "@lingui/react"
 import { dynamicActivate } from "@/lib/i18n"
+import { Trans } from "@lingui/macro"
 
 export function LangToggle() {
 	const { i18n } = useLingui()
@@ -15,7 +16,9 @@ export function LangToggle() {
 			<DropdownMenuTrigger asChild>
 				<Button variant={"ghost"} size="icon" className="hidden 450:flex">
 					<LanguagesIcon className="absolute h-[1.2rem] w-[1.2rem] light:opacity-85" />
-					<span className="sr-only">Language</span>
+					<span className="sr-only">
+						<Trans>Language</Trans>
+					</span>
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="grid grid-cols-3">

@@ -12,6 +12,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -19,6 +20,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -34,6 +36,7 @@ import (
 type Hub struct {
 	app               *pocketbase.PocketBase
 	systemConnections sync.Map
+	systemsUpdating   sync.Map // ids of systems with an update in progress
 	sshClientConfig   *ssh.ClientConfig
 	pubKey            string
 	am                *alerts.AlertManager
@@ -90,7 +93,9 @@ func (h *Hub) Run() {
 			return err
 		}
 		// sync systems with config
-		h.syncSystemsWithConfig()
+		if err := h.syncSystemsWithConfig(); err != nil {
+			h.app.Logger().Error("Failed to sync systems with config.yml", "err", err.Error())
+		}
 		return se.Next()
 	})
 
@@ -151,7 +156,8 @@ func (h *Hub) Run() {
 			total, err := h.app.CountRecords("users")
 			return e.JSON(http.StatusOK, map[string]bool{"firstRun": err == nil && total == 0})
 		})
-		// send test notification
+		// send test notification (POST keeps the webhook url, which may contain tokens, out of request logs)
+		se.Router.POST("/api/beszel/send-test-notification", h.am.SendTestNotification)
 		se.Router.GET("/api/beszel/send-test-notification", h.am.SendTestNotification)
 		// API endpoint to get config.yml content
 		se.Router.GET("/api/beszel/config-yaml", h.getYamlConfig)
@@ -257,15 +263,22 @@ func (h *Hub) updateSystems() {
 }
 
 func (h *Hub) updateSystem(record *core.Record) {
-	var client *ssh.Client
-	var err error
+	// skip if an update for this system is already in progress
+	if _, busy := h.systemsUpdating.LoadOrStore(record.Id, struct{}{}); busy {
+		return
+	}
+	defer h.systemsUpdating.Delete(record.Id)
+	// a panic here would otherwise take down the whole hub
+	defer func() {
+		if r := recover(); r != nil {
+			h.app.Logger().Error("Recovered from panic while updating system", "system", record.GetString("name"), "panic", fmt.Sprint(r))
+		}
+	}()
 
-	// check if system connection exists
-	if existingClient, ok := h.systemConnections.Load(record.Id); ok {
-		client = existingClient.(*ssh.Client)
-	} else {
-		// create system connection
-		client, err = h.createSystemConnection(record)
+	var systemData system.CombinedData
+	// try twice in case an existing connection was closed by the agent
+	for attempt := 0; ; attempt++ {
+		client, err := h.getSystemConnection(record)
 		if err != nil {
 			if record.GetString("status") != "down" {
 				h.app.Logger().Error("Failed to connect:", "err", err.Error(), "system", record.GetString("host"), "port", record.GetString("port"))
@@ -273,20 +286,20 @@ func (h *Hub) updateSystem(record *core.Record) {
 			}
 			return
 		}
-		h.systemConnections.Store(record.Id, client)
-	}
-	// get system stats from agent
-	var systemData system.CombinedData
-	if err := h.requestJsonFromAgent(client, &systemData); err != nil {
-		if err.Error() == "bad client" {
-			// if previous connection was closed, try again
-			h.app.Logger().Error("Existing SSH connection closed. Retrying...", "host", record.GetString("host"), "port", record.GetString("port"))
+		err = h.requestJsonFromAgent(client, &systemData)
+		if err == nil {
+			break
+		}
+		if errors.Is(err, errBadClient) && attempt == 0 {
+			// if previous connection was closed, try again with a new one
+			h.app.Logger().Warn("Existing SSH connection closed. Retrying...", "host", record.GetString("host"), "port", record.GetString("port"))
 			h.deleteSystemConnection(record)
 			time.Sleep(time.Millisecond * 100)
-			h.updateSystem(record)
-			return
+			continue
 		}
-		h.app.Logger().Error("Failed to get system stats: ", "err", err.Error())
+		h.app.Logger().Error("Failed to get system stats: ", "err", err.Error(), "system", record.GetString("name"))
+		// drop the connection so the next attempt starts fresh
+		h.deleteSystemConnection(record)
 		h.updateSystemStatus(record, "down")
 		return
 	}
@@ -326,6 +339,23 @@ func (h *Hub) updateSystem(record *core.Record) {
 	}
 }
 
+// returns the existing ssh client for a system, or creates and stores a new one
+func (h *Hub) getSystemConnection(record *core.Record) (*ssh.Client, error) {
+	if existingClient, ok := h.systemConnections.Load(record.Id); ok {
+		return existingClient.(*ssh.Client), nil
+	}
+	client, err := h.createSystemConnection(record)
+	if err != nil {
+		return nil, err
+	}
+	// another goroutine may have stored a client in the meantime; keep only one
+	if existingClient, loaded := h.systemConnections.LoadOrStore(record.Id, client); loaded {
+		client.Close()
+		return existingClient.(*ssh.Client), nil
+	}
+	return client, nil
+}
+
 // return system_stats and container_stats collections
 func (h *Hub) getCollections() (*core.Collection, *core.Collection, error) {
 	if h.systemStats == nil {
@@ -357,11 +387,10 @@ func (h *Hub) updateSystemStatus(record *core.Record, status string) {
 
 // delete system connection from map and close connection
 func (h *Hub) deleteSystemConnection(record *core.Record) {
-	if client, ok := h.systemConnections.Load(record.Id); ok {
+	if client, ok := h.systemConnections.LoadAndDelete(record.Id); ok {
 		if sshClient := client.(*ssh.Client); sshClient != nil {
 			sshClient.Close()
 		}
-		h.systemConnections.Delete(record.Id)
 	}
 }
 
@@ -397,13 +426,22 @@ func (h *Hub) createSSHClientConfig() error {
 	return nil
 }
 
+// errBadClient is returned when a session can't be opened on an existing ssh client
+var errBadClient = errors.New("bad client")
+
 // Fetches system stats from the agent and decodes the json data into the provided struct
 func (h *Hub) requestJsonFromAgent(client *ssh.Client, systemData *system.CombinedData) error {
 	session, err := newSessionWithTimeout(client, 4*time.Second)
 	if err != nil {
-		return fmt.Errorf("bad client")
+		return errBadClient
 	}
 	defer session.Close()
+
+	// close the session if the agent doesn't respond in time so the goroutine can't hang forever
+	timer := time.AfterFunc(15*time.Second, func() {
+		session.Close()
+	})
+	defer timer.Stop()
 
 	stdout, err := session.StdoutPipe()
 	if err != nil {
@@ -448,17 +486,34 @@ func newSessionWithTimeout(client *ssh.Client, timeout time.Duration) (*ssh.Sess
 	case err := <-errChan:
 		return nil, err
 	case <-ctx.Done():
+		// close the session if it is created after the timeout to avoid leaking it
+		go func() {
+			if session := <-sessionChan; session != nil {
+				session.Close()
+			}
+		}()
 		return nil, fmt.Errorf("session creation timed out")
 	}
 }
 
 func (h *Hub) getSSHKey() ([]byte, error) {
 	dataDir := h.app.DataDir()
+	privKeyPath := filepath.Join(dataDir, "id_ed25519")
+	pubKeyPath := filepath.Join(dataDir, "id_ed25519.pub")
 	// check if the key pair already exists
-	existingKey, err := os.ReadFile(dataDir + "/id_ed25519")
+	existingKey, err := os.ReadFile(privKeyPath)
 	if err == nil {
-		if pubKey, err := os.ReadFile(h.app.DataDir() + "/id_ed25519.pub"); err == nil {
-			h.pubKey = strings.TrimSuffix(string(pubKey), "\n")
+		// make sure the private key isn't readable by other users
+		if fi, err := os.Stat(privKeyPath); err == nil && fi.Mode().Perm()&0o077 != 0 {
+			if err := os.Chmod(privKeyPath, 0o600); err != nil {
+				h.app.Logger().Warn("Failed to restrict private key permissions", "path", privKeyPath, "err", err.Error())
+			}
+		}
+		if pubKey, err := os.ReadFile(pubKeyPath); err == nil {
+			h.pubKey = strings.TrimSpace(string(pubKey))
+		} else if signer, err := ssh.ParsePrivateKey(existingKey); err == nil {
+			// regenerate the public key from the private key if the .pub file is missing
+			h.pubKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
 		}
 		// return existing private key
 		return existingKey, nil
@@ -479,7 +534,7 @@ func (h *Hub) getSSHKey() ([]byte, error) {
 	}
 
 	// Save the private key to a file
-	privateFile, err := os.Create(dataDir + "/id_ed25519")
+	privateFile, err := os.OpenFile(privKeyPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		// h.app.Logger().Error("Error creating private key file:", "err", err.Error())
 		return nil, err
@@ -501,7 +556,7 @@ func (h *Hub) getSSHKey() ([]byte, error) {
 	h.pubKey = strings.TrimSuffix(string(pubKeyBytes), "\n")
 
 	// Save the public key to a file
-	publicFile, err := os.Create(dataDir + "/id_ed25519.pub")
+	publicFile, err := os.OpenFile(pubKeyPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return nil, err
 	}
@@ -512,10 +567,14 @@ func (h *Hub) getSSHKey() ([]byte, error) {
 	}
 
 	h.app.Logger().Info("ed25519 SSH key pair generated successfully.")
-	h.app.Logger().Info("Private key saved to: " + dataDir + "/id_ed25519")
-	h.app.Logger().Info("Public key saved to: " + dataDir + "/id_ed25519.pub")
+	h.app.Logger().Info("Private key saved to: " + privKeyPath)
+	h.app.Logger().Info("Public key saved to: " + pubKeyPath)
 
-	existingKey, err = os.ReadFile(dataDir + "/id_ed25519")
+	// close the file before reading it back
+	if err := privateFile.Close(); err != nil {
+		return nil, err
+	}
+	existingKey, err = os.ReadFile(privKeyPath)
 	if err == nil {
 		return existingKey, nil
 	}

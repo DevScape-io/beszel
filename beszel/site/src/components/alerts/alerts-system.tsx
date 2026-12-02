@@ -44,7 +44,7 @@ export function SystemAlert({
 			} else if (alert && checked) {
 				await pb.collection("alerts").update(alert.id, { value, min, triggered: false })
 			} else if (checked) {
-				pb.collection("alerts").create({
+				await pb.collection("alerts").create({
 					system: system.id,
 					user: pb.authStore.record!.id,
 					name: data.key,
@@ -144,7 +144,9 @@ export function SystemAlertGlobal({
 				}
 			}
 			try {
-				batchSize && batch.send()
+				if (batchSize) {
+					await batch.send()
+				}
 			} catch (e) {
 				failedUpdateToast()
 			} finally {
@@ -231,7 +233,7 @@ function AlertContent({ data }: { data: AlertData }) {
 							</p>
 							<div className="flex gap-3">
 								<Slider
-									aria-labelledby={`v${key}`}
+									aria-labelledby={`t${key}`}
 									defaultValue={[min]}
 									onValueCommit={(val) => (newMin.current = val[0]) && updateAlert()}
 									onValueChange={(val) => setMin(val[0])}

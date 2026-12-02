@@ -51,6 +51,9 @@ func (dm *dockerManager) getDockerStats() ([]*container.Stats, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("docker api returned status %d", resp.StatusCode)
+	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&dm.apiContainerList); err != nil {
 		return nil, err
@@ -68,6 +71,10 @@ func (dm *dockerManager) getDockerStats() ([]*container.Stats, error) {
 	var failedContainters []container.ApiInfo
 
 	for _, ctr := range *dm.apiContainerList {
+		// skip malformed entries rather than panicking
+		if len(ctr.Id) < 12 || len(ctr.Names) == 0 {
+			continue
+		}
 		ctr.IdShort = ctr.Id[:12]
 		dm.validIds[ctr.IdShort] = struct{}{}
 		// check if container is less than 1 minute old (possible restart)
@@ -99,8 +106,7 @@ func (dm *dockerManager) getDockerStats() ([]*container.Stats, error) {
 			dm.queue()
 			go func() {
 				defer dm.dequeue()
-				err = dm.updateContainerStats(ctr)
-				if err != nil {
+				if err := dm.updateContainerStats(ctr); err != nil {
 					slog.Error("Error getting container stats", "err", err)
 				}
 			}()
@@ -123,13 +129,16 @@ func (dm *dockerManager) getDockerStats() ([]*container.Stats, error) {
 
 // Updates stats for individual container
 func (dm *dockerManager) updateContainerStats(ctr container.ApiInfo) error {
-	name := ctr.Names[0][1:]
+	name := strings.TrimPrefix(ctr.Names[0], "/")
 
 	resp, err := dm.client.Get("http://localhost/containers/" + ctr.IdShort + "/stats?stream=0&one-shot=1")
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s - docker api returned status %d", name, resp.StatusCode)
+	}
 
 	dm.containerStatsMutex.Lock()
 	defer dm.containerStatsMutex.Unlock()
@@ -163,12 +172,16 @@ func (dm *dockerManager) updateContainerStats(ctr container.ApiInfo) error {
 	if memCache == 0 {
 		memCache = res.MemoryStats.Stats.Cache
 	}
-	usedMemory := res.MemoryStats.Usage - memCache
+	usedMemory := subtractOrZero(res.MemoryStats.Usage, memCache)
 
 	// cpu
-	cpuDelta := res.CPUStats.CPUUsage.TotalUsage - stats.PrevCpu[0]
-	systemDelta := res.CPUStats.SystemUsage - stats.PrevCpu[1]
-	cpuPct := float64(cpuDelta) / float64(systemDelta) * 100
+	cpuDelta := subtractOrZero(res.CPUStats.CPUUsage.TotalUsage, stats.PrevCpu[0])
+	systemDelta := subtractOrZero(res.CPUStats.SystemUsage, stats.PrevCpu[1])
+	// guard against division by zero (NaN can't be encoded to json and would fail the whole response)
+	var cpuPct float64
+	if systemDelta > 0 {
+		cpuPct = float64(cpuDelta) / float64(systemDelta) * 100
+	}
 	if cpuPct > 100 {
 		return fmt.Errorf("%s cpu pct greater than 100: %+v", name, cpuPct)
 	}
@@ -183,9 +196,10 @@ func (dm *dockerManager) updateContainerStats(ctr container.ApiInfo) error {
 	var sent_delta, recv_delta float64
 	// prevent first run from sending all prev sent/recv bytes
 	if initialized {
-		secondsElapsed := time.Since(stats.PrevNet.Time).Seconds()
-		sent_delta = float64(total_sent-stats.PrevNet.Sent) / secondsElapsed
-		recv_delta = float64(total_recv-stats.PrevNet.Recv) / secondsElapsed
+		if secondsElapsed := time.Since(stats.PrevNet.Time).Seconds(); secondsElapsed > 0 {
+			sent_delta = float64(subtractOrZero(total_sent, stats.PrevNet.Sent)) / secondsElapsed
+			recv_delta = float64(subtractOrZero(total_recv, stats.PrevNet.Recv)) / secondsElapsed
+		}
 	}
 	stats.PrevNet.Sent = total_sent
 	stats.PrevNet.Recv = total_recv
@@ -276,6 +290,7 @@ func newDockerManager(a *Agent) *dockerManager {
 	if err != nil {
 		return dockerClient
 	}
+	defer resp.Body.Close()
 
 	if err := json.NewDecoder(resp.Body).Decode(&versionInfo); err != nil {
 		return dockerClient

@@ -78,11 +78,11 @@ done
 # Uninstall process
 if [ "$UNINSTALL" = true ]; then
   echo "Stopping and disabling the agent service..."
-  systemctl stop beszel-agent.service
-  systemctl disable beszel-agent.service
+  systemctl stop beszel-agent.service 2>/dev/null
+  systemctl disable beszel-agent.service 2>/dev/null
 
   echo "Removing the systemd service file..."
-  rm /etc/systemd/system/beszel-agent.service
+  rm -f /etc/systemd/system/beszel-agent.service
 
   # Remove the update timer and service if they exist
   echo "Removing the daily update service and timer..."
@@ -97,8 +97,12 @@ if [ "$UNINSTALL" = true ]; then
   rm -rf /opt/beszel-agent
 
   echo "Removing the dedicated user for the agent service..."
-  killall beszel-agent
-  userdel beszel
+  if command -v killall >/dev/null 2>&1; then
+    killall beszel-agent 2>/dev/null
+  else
+    pkill -x beszel-agent 2>/dev/null
+  fi
+  userdel beszel 2>/dev/null
 
   echo "Beszel Agent has been uninstalled successfully!"
   exit 0
@@ -147,13 +151,32 @@ if [ -z "$KEY" ]; then
   read KEY
 fi
 
-# Verify checksum
+# Validate the key and port before making any changes to the system
+case "$KEY" in
+ssh-* | ecdsa-*) ;;
+*)
+  echo "Invalid SSH key. Copy the public key from the hub's \"Add system\" dialog (it should start with \"ssh-\")." >&2
+  exit 1
+  ;;
+esac
+case "$PORT" in
+'' | *[!0-9]*)
+  echo "Invalid port: $PORT" >&2
+  exit 1
+  ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  echo "Invalid port: $PORT (must be between 1 and 65535)" >&2
+  exit 1
+fi
+
+# Verify checksum (release checksums are SHA-256)
 if command -v sha256sum >/dev/null; then
   CHECK_CMD="sha256sum"
-elif command -v md5 >/dev/null; then
-  CHECK_CMD="md5 -q"
+elif command -v shasum >/dev/null; then
+  CHECK_CMD="shasum -a 256"
 else
-  echo "No MD5 checksum utility found"
+  echo "No SHA-256 checksum utility found (install sha256sum or shasum)"
   exit 1
 fi
 
@@ -163,7 +186,9 @@ if ! id -u beszel >/dev/null 2>&1; then
   useradd -M -s /bin/false beszel
 fi
 # Add the user to the docker group to allow access to the Docker socket
-usermod -aG docker beszel
+if getent group docker >/dev/null 2>&1; then
+  usermod -aG docker beszel
+fi
 
 # Create the directory for the Beszel Agent
 if [ ! -d "/opt/beszel-agent" ]; then
@@ -179,7 +204,7 @@ echo "Downloading and installing the agent..."
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m | sed 's/x86_64/amd64/' | sed 's/armv7l/arm/' | sed 's/aarch64/arm64/')
 FILE_NAME="beszel-agent_${OS}_${ARCH}.tar.gz"
-LATEST_VERSION=$(curl -s "$GITHUB_API_URL""/repos/henrygd/beszel/releases/latest" | grep -o '"tag_name": "v[^"]*"' | cut -d'"' -f4 | tr -d 'v')
+LATEST_VERSION=$(curl -fsSL "$GITHUB_API_URL""/repos/henrygd/beszel/releases/latest" | grep -o '"tag_name": "v[^"]*"' | cut -d'"' -f4 | tr -d 'v')
 if [ -z "$LATEST_VERSION" ]; then
   echo "Failed to get latest version"
   exit 1
@@ -190,13 +215,13 @@ echo "Downloading and installing agent version ${LATEST_VERSION} from ${GITHUB_U
 # Download checksums file
 TEMP_DIR=$(mktemp -d)
 cd "$TEMP_DIR" || exit 1
-CHECKSUM=$(curl -sL "$GITHUB_URL/henrygd/beszel/releases/download/v${LATEST_VERSION}/beszel_${LATEST_VERSION}_checksums.txt" | grep "$FILE_NAME" | cut -d' ' -f1)
+CHECKSUM=$(curl -fsSL "$GITHUB_URL/henrygd/beszel/releases/download/v${LATEST_VERSION}/beszel_${LATEST_VERSION}_checksums.txt" | grep "$FILE_NAME" | cut -d' ' -f1)
 if [ -z "$CHECKSUM" ] || ! echo "$CHECKSUM" | grep -qE "^[a-fA-F0-9]{64}$"; then
   echo "Failed to get checksum or invalid checksum format"
   exit 1
 fi
 
-if ! curl -#L "$GITHUB_URL/henrygd/beszel/releases/download/v${LATEST_VERSION}/$FILE_NAME" -o "$FILE_NAME"; then
+if ! curl -#fL "$GITHUB_URL/henrygd/beszel/releases/download/v${LATEST_VERSION}/$FILE_NAME" -o "$FILE_NAME"; then
   echo "Failed to download the agent from ""$GITHUB_URL/henrygd/beszel/releases/download/v${LATEST_VERSION}/$FILE_NAME"
   rm -rf "$TEMP_DIR"
   exit 1

@@ -19,7 +19,8 @@ import { useState, useRef, MutableRefObject } from "react"
 import { useStore } from "@nanostores/react"
 import { cn, copyToClipboard, isReadOnlyUser } from "@/lib/utils"
 import { navigate } from "./router"
-import { Trans } from "@lingui/macro"
+import { Trans, t } from "@lingui/macro"
+import { toast } from "./ui/use-toast"
 import { i18n } from "@lingui/core"
 
 export function AddSystemButton({ className }: { className?: string }) {
@@ -58,12 +59,18 @@ export function AddSystemButton({ className }: { className?: string }) {
 		const data = Object.fromEntries(formData) as Record<string, any>
 		data.users = pb.authStore.record!.id
 		try {
-			setOpen(false)
 			await pb.collection("systems").create(data)
+			// only close the dialog on success so the user doesn't lose their input
+			setOpen(false)
 			navigate("/")
 			// console.log(record)
-		} catch (e) {
-			console.log(e)
+		} catch (e: any) {
+			console.error(e)
+			toast({
+				title: t`Error`,
+				description: e?.message || t`Check logs for more details.`,
+				variant: "destructive",
+			})
 		}
 	}
 
@@ -141,6 +148,7 @@ export function AddSystemButton({ className }: { className?: string }) {
 												type="button"
 												variant={"link"}
 												className="absolute end-0 top-0"
+												aria-label={t`Click to copy`}
 												onClick={() => copyToClipboard(publicKey)}
 											>
 												<Copy className="h-4 w-4 " />

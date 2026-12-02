@@ -23,7 +23,10 @@ func init() {
 			return err
 		}
 		// create superuser
-		collection, _ := app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+		collection, err := app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+		if err != nil {
+			return err
+		}
 		user := core.NewRecord(collection)
 		user.SetEmail(TempAdminEmail)
 		user.SetPassword(security.RandomString(12))

@@ -5,7 +5,7 @@ import { useStore } from "@nanostores/react"
 import { GithubIcon } from "lucide-react"
 import { Separator } from "../ui/separator"
 import { alertInfo, updateRecordList, updateSystemList } from "@/lib/utils"
-import { AlertRecord, SystemRecord } from "@/types"
+import { SystemRecord } from "@/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Link } from "../router"
 import { Plural, t, Trans } from "@lingui/macro"
@@ -28,7 +28,7 @@ export default function Home() {
 			return true
 		})
 		return activeAlerts
-	}, [alerts])
+	}, [alerts, systems])
 
 	useEffect(() => {
 		document.title = t`Dashboard` + " / Beszel"
@@ -36,17 +36,21 @@ export default function Home() {
 		// make sure we have the latest list of systems
 		updateSystemList()
 
-		// subscribe to real time updates for systems / alerts
-		pb.collection<SystemRecord>("systems").subscribe("*", (e) => {
-			updateRecordList(e, $systems)
-		})
+		// subscribe to real time updates for systems
+		// (alerts are subscribed to for the whole session in main.tsx)
 		// todo: add toast if new triggered alert comes in
-		pb.collection<AlertRecord>("alerts").subscribe("*", (e) => {
-			updateRecordList(e, $alerts)
-		})
+		const unsubSystems = pb
+			.collection<SystemRecord>("systems")
+			.subscribe("*", (e) => {
+				updateRecordList(e, $systems)
+			})
+			.catch((e) => {
+				console.error("subscribe systems", e)
+				return undefined
+			})
 		return () => {
-			pb.collection("systems").unsubscribe("*")
-			// pb.collection('alerts').unsubscribe('*')
+			// only remove this listener (not other subscriptions to the same topic)
+			unsubSystems.then((unsub) => unsub?.())
 		}
 	}, [])
 
@@ -82,11 +86,13 @@ export default function Home() {
 													{info.unit} in last <Plural value={alert.min} one="# minute" other="# minutes" />
 												</Trans>
 											</AlertDescription>
-											<Link
-												href={`/system/${encodeURIComponent(alert.sysname!)}`}
-												className="absolute inset-0 w-full h-full"
-												aria-label="View system"
-											></Link>
+											{alert.sysname && (
+												<Link
+													href={`/system/${encodeURIComponent(alert.sysname)}`}
+													className="absolute inset-0 w-full h-full"
+													aria-label={`${alert.sysname} - ${info.name()}`}
+												></Link>
+											)}
 										</Alert>
 									)
 								})}
@@ -104,6 +110,7 @@ export default function Home() {
 					<a
 						href="https://github.com/henrygd/beszel"
 						target="_blank"
+						rel="noopener noreferrer"
 						className="flex items-center gap-0.5 text-muted-foreground hover:text-foreground duration-75"
 					>
 						<GithubIcon className="h-3 w-3" /> GitHub
@@ -112,6 +119,7 @@ export default function Home() {
 					<a
 						href="https://github.com/henrygd/beszel/releases"
 						target="_blank"
+						rel="noopener noreferrer"
 						className="text-muted-foreground hover:text-foreground duration-75"
 					>
 						Beszel {hubVersion}

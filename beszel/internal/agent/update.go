@@ -18,9 +18,13 @@ func Update() {
 	currentVersion := semver.MustParse(beszel.Version)
 	fmt.Println("beszel-agent", currentVersion)
 	fmt.Println("Checking for updates...")
-	updater, _ := selfupdate.NewUpdater(selfupdate.Config{
+	updater, err := selfupdate.NewUpdater(selfupdate.Config{
 		Filters: []string{"beszel-agent"},
 	})
+	if err != nil {
+		fmt.Println("Error creating updater:", err)
+		os.Exit(1)
+	}
 	latest, found, err = updater.DetectLatest("henrygd/beszel")
 
 	if err != nil {

@@ -4,6 +4,7 @@ package alerts
 import (
 	"beszel/internal/entities/system"
 	"fmt"
+	"net/http"
 	"net/mail"
 	"net/url"
 	"strings"
@@ -38,12 +39,13 @@ type UserNotificationSettings struct {
 }
 
 type SystemAlertStats struct {
-	Cpu          float64            `json:"cpu"`
-	Mem          float64            `json:"mp"`
-	Disk         float64            `json:"dp"`
-	NetSent      float64            `json:"ns"`
-	NetRecv      float64            `json:"nr"`
-	Temperatures map[string]float32 `json:"t"`
+	Cpu          float64                    `json:"cpu"`
+	Mem          float64                    `json:"mp"`
+	Disk         float64                    `json:"dp"`
+	NetSent      float64                    `json:"ns"`
+	NetRecv      float64                    `json:"nr"`
+	Temperatures map[string]float32         `json:"t"`
+	ExtraFs      map[string]*system.FsStats `json:"efs"`
 }
 
 type SystemAlertData struct {
@@ -100,6 +102,9 @@ func (am *AlertManager) HandleSystemAlerts(systemRecord *core.Record, systemInfo
 		case "Disk":
 			maxUsedPct := systemInfo.DiskPct
 			for _, fs := range extraFs {
+				if fs == nil || fs.DiskTotal <= 0 {
+					continue
+				}
 				usedPct := fs.DiskUsed / fs.DiskTotal * 100
 				if usedPct > maxUsedPct {
 					maxUsedPct = usedPct
@@ -172,30 +177,36 @@ func (am *AlertManager) HandleSystemAlerts(systemRecord *core.Record, systemInfo
 		return err
 	}
 
+	// nothing to compare against yet (e.g. newly added system)
+	if len(systemStats) == 0 {
+		return nil
+	}
+
 	// get oldest record creation time from first record in the slice
 	oldestRecordTime := systemStats[0].Created.Time()
 	// log.Println("oldestRecordTime", oldestRecordTime.String())
 
-	// delete from validAlerts if time is older than oldestRecord
-	for i := 0; i < len(validAlerts); i++ {
-		if validAlerts[i].time.Before(oldestRecordTime) {
-			// log.Println("deleting alert - time is older than oldestRecord", validAlerts[i].name, oldestRecordTime, validAlerts[i].time)
-			validAlerts = append(validAlerts[:i], validAlerts[i+1:]...)
+	// remove alerts whose time range starts before the oldest record (not enough data yet)
+	filteredAlerts := validAlerts[:0]
+	for _, alert := range validAlerts {
+		if !alert.time.Before(oldestRecordTime) {
+			filteredAlerts = append(filteredAlerts, alert)
 		}
 	}
+	validAlerts = filteredAlerts
 
 	if len(validAlerts) == 0 {
 		// log.Println("no valid alerts found")
 		return nil
 	}
 
-	var stats SystemAlertStats
-
 	// we can skip the latest systemStats record since it's the current value
 	for i := 0; i < len(systemStats); i++ {
 		stat := systemStats[i]
 		// subtract 10 seconds to give a small time buffer
 		systemStatsCreation := stat.Created.Time().Add(-time.Second * 10)
+		// use a fresh struct each time so values (e.g. map entries) don't carry over between records
+		var stats SystemAlertStats
 		if err := json.Unmarshal(stat.Stats, &stats); err != nil {
 			return err
 		}
@@ -228,9 +239,9 @@ func (am *AlertManager) HandleSystemAlerts(systemRecord *core.Record, systemInfo
 				}
 				alert.mapSums["root"] += float32(stats.Disk)
 				// add extra disks
-				for key, fs := range extraFs {
-					if _, ok := alert.mapSums[key]; !ok {
-						alert.mapSums[key] = 0.0
+				for key, fs := range stats.ExtraFs {
+					if fs == nil || fs.DiskTotal <= 0 {
+						continue
 					}
 					alert.mapSums[key] += float32(fs.DiskUsed / fs.DiskTotal * 100)
 				}
@@ -252,6 +263,10 @@ func (am *AlertManager) HandleSystemAlerts(systemRecord *core.Record, systemInfo
 	}
 	// sum up vals for each alert
 	for _, alert := range validAlerts {
+		// skip if no records fell within the alert's time range
+		if alert.count == 0 {
+			continue
+		}
 		switch alert.name {
 		case "Disk":
 			maxPct := float32(0)
@@ -325,12 +340,12 @@ func (am *AlertManager) sendSystemAlert(alert SystemAlertData) {
 
 	alert.alertRecord.Set("triggered", alert.triggered)
 	if err := am.app.Save(alert.alertRecord); err != nil {
-		// app.Logger().Error("failed to save alert record", "err", err.Error())
+		am.app.Logger().Error("Failed to save alert record", "err", err.Error())
 		return
 	}
 	// expand the user relation and send the alert
 	if errs := am.app.ExpandRecord(alert.alertRecord, []string{"user"}, nil); len(errs) > 0 {
-		// app.Logger().Error("failed to expand user relation", "errs", errs)
+		am.app.Logger().Error("Failed to expand alert user relation", "errs", fmt.Sprint(errs))
 		return
 	}
 	if user := alert.alertRecord.ExpandedOne("user"); user != nil {
@@ -374,11 +389,13 @@ func (am *AlertManager) HandleStatusAlerts(newStatus string, oldSystemRecord *co
 	for _, alertRecord := range alertRecords {
 		// expand the user relation
 		if errs := am.app.ExpandRecord(alertRecord, []string{"user"}, nil); len(errs) > 0 {
-			return fmt.Errorf("failed to expand: %v", errs)
+			am.app.Logger().Error("Failed to expand alert user relation", "errs", fmt.Sprint(errs))
+			continue
 		}
 		user := alertRecord.ExpandedOne("user")
 		if user == nil {
-			return nil
+			// don't let one bad alert record stop alerts for other users
+			continue
 		}
 		emoji := "\U0001F534"
 		if alertStatus == "up" {
@@ -417,6 +434,9 @@ func (am *AlertManager) sendAlert(data AlertMessageData) {
 	}
 	// send alerts via webhooks
 	for _, webhook := range userAlertSettings.Webhooks {
+		if strings.TrimSpace(webhook) == "" {
+			continue
+		}
 		if err := am.SendShoutrrrAlert(webhook, data.Title, data.Message, data.Link, data.LinkText); err != nil {
 			am.app.Logger().Error("Failed to send shoutrrr alert", "err", err.Error())
 		}
@@ -428,7 +448,12 @@ func (am *AlertManager) sendAlert(data AlertMessageData) {
 	}
 	addresses := []mail.Address{}
 	for _, email := range userAlertSettings.Emails {
-		addresses = append(addresses, mail.Address{Address: email})
+		if email = strings.TrimSpace(email); email != "" {
+			addresses = append(addresses, mail.Address{Address: email})
+		}
+	}
+	if len(addresses) == 0 {
+		return
 	}
 	message := mailer.Message{
 		To:      addresses,
@@ -452,9 +477,10 @@ func (am *AlertManager) SendShoutrrrAlert(notificationUrl, title, message, link,
 	supportsTitle := []string{"bark", "discord", "gotify", "ifttt", "join", "matrix", "ntfy", "opsgenie", "pushbullet", "pushover", "slack", "teams", "telegram", "zulip"}
 
 	// Parse the URL
-	parsedURL, err := url.Parse(notificationUrl)
+	parsedURL, err := url.Parse(strings.TrimSpace(notificationUrl))
 	if err != nil {
-		return fmt.Errorf("error parsing URL: %v", err)
+		// don't include the url in the error since it may contain credentials
+		return fmt.Errorf("error parsing URL")
 	}
 	scheme := parsedURL.Scheme
 	queryParams := parsedURL.Query()
@@ -516,8 +542,18 @@ func (am *AlertManager) SendTestNotification(e *core.RequestEvent) error {
 	if info.Auth == nil {
 		return apis.NewForbiddenError("Forbidden", nil)
 	}
-	url := e.Request.URL.Query().Get("url")
-	// log.Println("url", url)
+	// prefer url from POST body so it isn't recorded in request logs; fall back to query param
+	data := struct {
+		URL string `json:"url"`
+	}{}
+	if e.Request.Method == http.MethodPost {
+		if err := e.BindBody(&data); err != nil {
+			return e.JSON(http.StatusBadRequest, map[string]string{"err": "Invalid request body"})
+		}
+	} else {
+		data.URL = e.Request.URL.Query().Get("url")
+	}
+	url := strings.TrimSpace(data.URL)
 	if url == "" {
 		return e.JSON(200, map[string]string{"err": "URL is required"})
 	}

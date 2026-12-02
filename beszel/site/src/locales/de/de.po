@@ -18,57 +18,57 @@ msgstr ""
 "X-Crowdin-File: /main/beszel/site/src/locales/en/en.po\n"
 "X-Crowdin-File-ID: 16\n"
 
-#: src/components/routes/system.tsx:250
+#: src/components/routes/system.tsx:270
 msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, one {# Tag} other {# Tage}}"
 
-#: src/components/routes/system.tsx:248
+#: src/components/routes/system.tsx:268
 msgid "{hours, plural, one {# hour} other {# hours}}"
 msgstr "{hours, plural, one {# Stunde} other {# Stunden}}"
 
-#: src/lib/utils.ts:139
+#: src/lib/utils.ts:154
 msgid "1 hour"
 msgstr "1 Stunde"
 
-#: src/lib/utils.ts:162
+#: src/lib/utils.ts:177
 msgid "1 week"
 msgstr "1 Woche"
 
-#: src/lib/utils.ts:147
+#: src/lib/utils.ts:162
 msgid "12 hours"
 msgstr "12 Stunden"
 
-#: src/lib/utils.ts:155
+#: src/lib/utils.ts:170
 msgid "24 hours"
 msgstr "24 Stunden"
 
-#: src/lib/utils.ts:170
+#: src/lib/utils.ts:185
 msgid "30 days"
 msgstr "30 Tage"
 
 #. Table column
-#: src/components/systems-table/systems-table.tsx:207
+#: src/components/systems-table/systems-table.tsx:219
 msgid "Actions"
 msgstr "Aktionen"
 
-#: src/components/routes/home.tsx:61
+#: src/components/routes/home.tsx:65
 msgid "Active Alerts"
 msgstr "Aktive Warnungen"
 
-#: src/components/add-system.tsx:78
+#: src/components/add-system.tsx:85
 msgid "Add <0>System</0>"
 msgstr "<0>System</0> hinzufügen"
 
-#: src/components/add-system.tsx:87
+#: src/components/add-system.tsx:94
 msgid "Add New System"
 msgstr "Neues System hinzufügen"
 
-#: src/components/add-system.tsx:165
-#: src/components/add-system.tsx:176
+#: src/components/add-system.tsx:173
+#: src/components/add-system.tsx:184
 msgid "Add system"
 msgstr "System hinzufügen"
 
-#: src/components/routes/settings/notifications.tsx:156
+#: src/components/routes/settings/notifications.tsx:161
 msgid "Add URL"
 msgstr "URL hinzufügen"
 
@@ -76,15 +76,15 @@ msgstr "URL hinzufügen"
 msgid "Adjust display options for charts."
 msgstr "Anzeigeoptionen für Diagramme anpassen."
 
-#: src/components/command-palette.tsx:132
-#: src/components/command-palette.tsx:145
-#: src/components/command-palette.tsx:159
-#: src/components/command-palette.tsx:173
-#: src/components/command-palette.tsx:188
+#: src/components/command-palette.tsx:133
+#: src/components/command-palette.tsx:146
+#: src/components/command-palette.tsx:160
+#: src/components/command-palette.tsx:174
+#: src/components/command-palette.tsx:189
 msgid "Admin"
 msgstr "Admin"
 
-#: src/components/systems-table/systems-table.tsx:186
+#: src/components/systems-table/systems-table.tsx:198
 msgid "Agent"
 msgstr "Agent"
 
@@ -94,11 +94,11 @@ msgid "Alerts"
 msgstr "Warnungen"
 
 #: src/components/alerts/alert-button.tsx:88
-#: src/components/systems-table/systems-table.tsx:317
+#: src/components/systems-table/systems-table.tsx:331
 msgid "All Systems"
 msgstr "Alle Systeme"
 
-#: src/components/systems-table/systems-table.tsx:261
+#: src/components/systems-table/systems-table.tsx:275
 msgid "Are you sure you want to delete {name}?"
 msgstr "Möchten Sie {name} wirklich löschen?"
 
@@ -106,37 +106,37 @@ msgstr "Möchten Sie {name} wirklich löschen?"
 msgid "Automatic copy requires a secure context."
 msgstr "Automatisches Kopieren erfordert einen sicheren Kontext."
 
-#: src/components/routes/system.tsx:625
+#: src/components/routes/system.tsx:658
 msgid "Average"
 msgstr "Durchschnitt"
 
-#: src/components/routes/system.tsx:396
+#: src/components/routes/system.tsx:423
 msgid "Average CPU utilization of containers"
 msgstr "Durchschnittliche CPU-Auslastung der Container"
 
-#: src/components/alerts/alerts-system.tsx:206
+#: src/components/alerts/alerts-system.tsx:208
 msgid "Average exceeds <0>{value}{0}</0>"
 msgstr "Durchschnitt überschreitet <0>{value}{0}</0>"
 
-#: src/components/routes/system.tsx:497
+#: src/components/routes/system.tsx:524
 msgid "Average power consumption of GPUs"
 msgstr "Durchschnittlicher Stromverbrauch der GPUs"
 
-#: src/components/routes/system.tsx:385
+#: src/components/routes/system.tsx:412
 msgid "Average system-wide CPU utilization"
 msgstr "Durchschnittliche systemweite CPU-Auslastung"
 
-#: src/components/routes/system.tsx:515
+#: src/components/routes/system.tsx:542
 msgid "Average utilization of {0}"
 msgstr "Durchschnittliche Auslastung von {0}"
 
-#: src/components/command-palette.tsx:170
+#: src/components/command-palette.tsx:171
 #: src/components/navbar.tsx:93
 msgid "Backups"
 msgstr "Backups"
 
-#: src/components/routes/system.tsx:441
-#: src/lib/utils.ts:307
+#: src/components/routes/system.tsx:468
+#: src/lib/utils.ts:327
 msgid "Bandwidth"
 msgstr "Bandbreite"
 
@@ -148,19 +148,19 @@ msgstr "Beszel unterstützt OpenID Connect und viele OAuth2-Authentifizierungsan
 msgid "Beszel uses <0>Shoutrrr</0> to integrate with popular notification services."
 msgstr "Beszel verwendet <0>Shoutrrr</0>, um sich mit beliebten Benachrichtigungsdiensten zu integrieren."
 
-#: src/components/add-system.tsx:92
+#: src/components/add-system.tsx:99
 msgid "Binary"
 msgstr "Binär"
 
-#: src/components/charts/mem-chart.tsx:89
+#: src/components/charts/mem-chart.tsx:88
 msgid "Cache / Buffers"
 msgstr "Cache / Puffer"
 
-#: src/components/systems-table/systems-table.tsx:272
+#: src/components/systems-table/systems-table.tsx:286
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/components/routes/settings/config-yaml.tsx:68
+#: src/components/routes/settings/config-yaml.tsx:77
 msgid "Caution - potential data loss"
 msgstr "Vorsicht - potenzieller Datenverlust"
 
@@ -176,25 +176,28 @@ msgstr "Diagrammoptionen"
 msgid "Check {email} for a reset link."
 msgstr "Überprüfen Sie {email} auf einen Rücksetzlink."
 
+#: src/components/add-system.tsx:71
 #: src/components/routes/settings/layout.tsx:40
+#: src/components/systems-table/systems-table.tsx:73
 msgid "Check logs for more details."
 msgstr "Überprüfen Sie die Protokolle für weitere Details."
 
-#: src/components/routes/settings/notifications.tsx:183
+#: src/components/routes/settings/notifications.tsx:189
 msgid "Check your notification service"
 msgstr "Überprüfen Sie Ihren Benachrichtigungsdienst"
 
 #: src/components/add-system.tsx:151
+#: src/components/add-system.tsx:159
 msgid "Click to copy"
 msgstr "Zum Kopieren klicken"
 
 #. Context: table columns
-#: src/components/systems-table/systems-table.tsx:328
+#: src/components/systems-table/systems-table.tsx:347
 msgid "Columns"
 msgstr "Spalten"
 
-#: src/components/login/forgot-pass-form.tsx:83
-#: src/components/login/forgot-pass-form.tsx:89
+#: src/components/login/forgot-pass-form.tsx:84
+#: src/components/login/forgot-pass-form.tsx:90
 msgid "Command line instructions"
 msgstr "Befehlszeilenanweisungen"
 
@@ -207,7 +210,7 @@ msgstr "Konfigurieren Sie, wie Sie Warnbenachrichtigungen erhalten."
 msgid "Confirm password"
 msgstr "Passwort bestätigen"
 
-#: src/components/systems-table/systems-table.tsx:278
+#: src/components/systems-table/systems-table.tsx:292
 msgid "Continue"
 msgstr "Fortfahren"
 
@@ -215,15 +218,15 @@ msgstr "Fortfahren"
 msgid "Copied to clipboard"
 msgstr "In die Zwischenablage kopiert"
 
-#: src/components/add-system.tsx:162
+#: src/components/add-system.tsx:170
 msgid "Copy"
 msgstr "Kopieren"
 
-#: src/components/systems-table/systems-table.tsx:247
+#: src/components/systems-table/systems-table.tsx:261
 msgid "Copy host"
 msgstr "Host kopieren"
 
-#: src/components/add-system.tsx:173
+#: src/components/add-system.tsx:181
 msgid "Copy Linux command"
 msgstr "Linux-Befehl kopieren"
 
@@ -231,13 +234,13 @@ msgstr "Linux-Befehl kopieren"
 msgid "Copy text"
 msgstr "Text kopieren"
 
-#: src/components/systems-table/systems-table.tsx:152
+#: src/components/systems-table/systems-table.tsx:164
 msgid "CPU"
 msgstr "CPU"
 
 #: src/components/charts/area-chart.tsx:56
-#: src/components/routes/system.tsx:384
-#: src/lib/utils.ts:289
+#: src/components/routes/system.tsx:411
+#: src/lib/utils.ts:309
 msgid "CPU Usage"
 msgstr "CPU-Auslastung"
 
@@ -251,6 +254,7 @@ msgid "Dark"
 msgstr "Dunkel"
 
 #: src/components/command-palette.tsx:81
+#: src/components/navbar.tsx:38
 #: src/components/routes/home.tsx:34
 msgid "Dashboard"
 msgstr "Dashboard"
@@ -259,41 +263,42 @@ msgstr "Dashboard"
 msgid "Default time period"
 msgstr "Standardzeitraum"
 
-#: src/components/systems-table/systems-table.tsx:253
+#: src/components/routes/settings/notifications.tsx:236
+#: src/components/systems-table/systems-table.tsx:267
 msgid "Delete"
 msgstr "Löschen"
 
-#: src/components/systems-table/systems-table.tsx:166
+#: src/components/systems-table/systems-table.tsx:178
 msgid "Disk"
 msgstr "Festplatte"
 
-#: src/components/routes/system.tsx:431
+#: src/components/routes/system.tsx:458
 msgid "Disk I/O"
 msgstr "Festplatten-I/O"
 
 #: src/components/charts/disk-chart.tsx:79
-#: src/components/routes/system.tsx:424
-#: src/lib/utils.ts:301
+#: src/components/routes/system.tsx:451
+#: src/lib/utils.ts:321
 msgid "Disk Usage"
 msgstr "Festplattennutzung"
 
-#: src/components/routes/system.tsx:552
+#: src/components/routes/system.tsx:579
 msgid "Disk usage of {extraFsName}"
 msgstr "Festplattennutzung von {extraFsName}"
 
-#: src/components/routes/system.tsx:395
+#: src/components/routes/system.tsx:422
 msgid "Docker CPU Usage"
 msgstr "Docker-CPU-Auslastung"
 
-#: src/components/routes/system.tsx:416
+#: src/components/routes/system.tsx:443
 msgid "Docker Memory Usage"
 msgstr "Docker-Speichernutzung"
 
-#: src/components/routes/system.tsx:457
+#: src/components/routes/system.tsx:484
 msgid "Docker Network I/O"
 msgstr "Docker-Netzwerk-I/O"
 
-#: src/components/command-palette.tsx:124
+#: src/components/command-palette.tsx:125
 msgid "Documentation"
 msgstr "Dokumentation"
 
@@ -302,7 +307,7 @@ msgid "email"
 msgstr "E-Mail"
 
 #: src/components/login/auth-form.tsx:128
-#: src/components/login/forgot-pass-form.tsx:53
+#: src/components/login/forgot-pass-form.tsx:54
 msgid "Email"
 msgstr "E-Mail"
 
@@ -310,7 +315,7 @@ msgstr "E-Mail"
 msgid "Email notifications"
 msgstr "E-Mail-Benachrichtigungen"
 
-#: src/components/login/login.tsx:38
+#: src/components/login/login.tsx:48
 msgid "Enter email address to reset password"
 msgstr "E-Mail-Adresse eingeben, um das Passwort zurückzusetzen"
 
@@ -318,25 +323,28 @@ msgstr "E-Mail-Adresse eingeben, um das Passwort zurückzusetzen"
 msgid "Enter email address..."
 msgstr "E-Mail-Adresse eingeben..."
 
+#: src/components/add-system.tsx:70
 #: src/components/login/auth-form.tsx:232
 #: src/components/routes/settings/config-yaml.tsx:28
-#: src/components/routes/settings/notifications.tsx:187
+#: src/components/routes/settings/notifications.tsx:193
+#: src/components/routes/settings/notifications.tsx:200
+#: src/components/systems-table/systems-table.tsx:72
 msgid "Error"
 msgstr "Fehler"
 
-#: src/components/routes/home.tsx:80
+#: src/components/routes/home.tsx:84
 msgid "Exceeds {0}{1} in last {2, plural, one {# minute} other {# minutes}}"
 msgstr "Überschreitet {0}{1} in den letzten {2, plural, one {# Minute} other {# Minuten}}"
 
-#: src/components/routes/settings/config-yaml.tsx:72
+#: src/components/routes/settings/config-yaml.tsx:81
 msgid "Existing systems not defined in <0>config.yml</0> will be deleted. Please make regular backups."
 msgstr "Bestehende Systeme, die nicht in <0>config.yml</0> definiert sind, werden gelöscht. Bitte machen Sie regelmäßige Backups."
 
-#: src/components/routes/settings/config-yaml.tsx:93
+#: src/components/routes/settings/config-yaml.tsx:102
 msgid "Export configuration"
 msgstr "Konfiguration exportieren"
 
-#: src/components/routes/settings/config-yaml.tsx:48
+#: src/components/routes/settings/config-yaml.tsx:57
 msgid "Export your current systems configuration."
 msgstr "Exportieren Sie Ihre aktuelle Systemkonfiguration."
 
@@ -349,7 +357,8 @@ msgstr "Authentifizierung fehlgeschlagen"
 msgid "Failed to save settings"
 msgstr "Einstellungen konnten nicht gespeichert werden"
 
-#: src/components/routes/settings/notifications.tsx:188
+#: src/components/routes/settings/notifications.tsx:194
+#: src/components/routes/settings/notifications.tsx:201
 msgid "Failed to send test notification"
 msgstr "Testbenachrichtigung konnte nicht gesendet werden"
 
@@ -357,16 +366,18 @@ msgstr "Testbenachrichtigung konnte nicht gesendet werden"
 msgid "Failed to update alert"
 msgstr "Warnung konnte nicht aktualisiert werden"
 
-#: src/components/routes/system.tsx:596
-#: src/components/systems-table/systems-table.tsx:324
+#: src/components/routes/system.tsx:624
+#: src/components/routes/system.tsx:625
+#: src/components/systems-table/systems-table.tsx:339
+#: src/components/systems-table/systems-table.tsx:340
 msgid "Filter..."
 msgstr "Filter..."
 
-#: src/components/alerts/alerts-system.tsx:227
+#: src/components/alerts/alerts-system.tsx:229
 msgid "For <0>{min}</0> {min, plural, one {minute} other {minutes}}"
 msgstr "Für <0>{min}</0> {min, plural, one {Minute} other {Minuten}}"
 
-#: src/components/login/auth-form.tsx:313
+#: src/components/login/auth-form.tsx:315
 msgid "Forgot password?"
 msgstr "Passwort vergessen?"
 
@@ -376,15 +387,15 @@ msgstr "Passwort vergessen?"
 msgid "General"
 msgstr "Allgemein"
 
-#: src/components/routes/system.tsx:496
+#: src/components/routes/system.tsx:523
 msgid "GPU Power Draw"
 msgstr "GPU-Leistungsaufnahme"
 
-#: src/components/add-system.tsx:120
+#: src/components/add-system.tsx:127
 msgid "Host / IP"
 msgstr "Host / IP"
 
-#: src/components/login/forgot-pass-form.tsx:93
+#: src/components/login/forgot-pass-form.tsx:94
 msgid "If you've lost the password to your admin account, you may reset it using the following command."
 msgstr "Wenn Sie das Passwort für Ihr Administratorkonto verloren haben, können Sie es mit dem folgenden Befehl zurücksetzen."
 
@@ -393,10 +404,11 @@ msgid "Invalid email address."
 msgstr "Ungültige E-Mail-Adresse."
 
 #. Linux kernel
-#: src/components/routes/system.tsx:262
+#: src/components/routes/system.tsx:282
 msgid "Kernel"
 msgstr "Kernel"
 
+#: src/components/lang-toggle.tsx:20
 #: src/components/routes/settings/general.tsx:45
 msgid "Language"
 msgstr "Sprache"
@@ -419,7 +431,7 @@ msgstr "Anmelden"
 msgid "Login attempt failed"
 msgstr "Anmeldeversuch fehlgeschlagen"
 
-#: src/components/command-palette.tsx:156
+#: src/components/command-palette.tsx:157
 #: src/components/navbar.tsx:85
 msgid "Logs"
 msgstr "Protokolle"
@@ -433,36 +445,36 @@ msgid "Manage display and notification preferences."
 msgstr "Anzeige- und Benachrichtigungseinstellungen verwalten."
 
 #. Chart select field. Please try to keep this short.
-#: src/components/routes/system.tsx:628
+#: src/components/routes/system.tsx:661
 msgid "Max 1 min"
 msgstr "Max 1 Min"
 
-#: src/components/systems-table/systems-table.tsx:159
+#: src/components/systems-table/systems-table.tsx:171
 msgid "Memory"
 msgstr "Speicher"
 
-#: src/components/routes/system.tsx:406
-#: src/lib/utils.ts:295
+#: src/components/routes/system.tsx:433
+#: src/lib/utils.ts:315
 msgid "Memory Usage"
 msgstr "Speichernutzung"
 
-#: src/components/routes/system.tsx:417
+#: src/components/routes/system.tsx:444
 msgid "Memory usage of docker containers"
 msgstr "Speichernutzung der Docker-Container"
 
-#: src/components/add-system.tsx:116
+#: src/components/add-system.tsx:123
 msgid "Name"
 msgstr "Name"
 
-#: src/components/systems-table/systems-table.tsx:173
+#: src/components/systems-table/systems-table.tsx:185
 msgid "Net"
 msgstr "Netz"
 
-#: src/components/routes/system.tsx:458
+#: src/components/routes/system.tsx:485
 msgid "Network traffic of docker containers"
 msgstr "Netzwerkverkehr der Docker-Container"
 
-#: src/components/routes/system.tsx:443
+#: src/components/routes/system.tsx:470
 msgid "Network traffic of public interfaces"
 msgstr "Netzwerkverkehr der öffentlichen Schnittstellen"
 
@@ -470,7 +482,7 @@ msgstr "Netzwerkverkehr der öffentlichen Schnittstellen"
 msgid "No results found."
 msgstr "Keine Ergebnisse gefunden."
 
-#: src/components/systems-table/systems-table.tsx:400
+#: src/components/systems-table/systems-table.tsx:435
 msgid "No systems found."
 msgstr "Keine Systeme gefunden."
 
@@ -484,11 +496,11 @@ msgstr "Benachrichtigungen"
 msgid "OAuth 2 / OIDC support"
 msgstr "OAuth 2 / OIDC-Unterstützung"
 
-#: src/components/routes/settings/config-yaml.tsx:61
+#: src/components/routes/settings/config-yaml.tsx:70
 msgid "On each restart, systems in the database will be updated to match the systems defined in the file."
 msgstr "Bei jedem Neustart werden die Systeme in der Datenbank aktualisiert, um den im Datei definierten Systemen zu entsprechen."
 
-#: src/components/systems-table/systems-table.tsx:219
+#: src/components/systems-table/systems-table.tsx:231
 msgid "Open menu"
 msgstr "Menü öffnen"
 
@@ -521,7 +533,11 @@ msgstr ""
 msgid "Password reset request received"
 msgstr "Anfrage zum Zurücksetzen des Passworts erhalten"
 
-#: src/components/systems-table/systems-table.tsx:241
+#: src/components/login/auth-form.tsx:80
+msgid "Passwords do not match"
+msgstr ""
+
+#: src/components/systems-table/systems-table.tsx:255
 msgid "Pause"
 msgstr "Pause"
 
@@ -538,7 +554,7 @@ msgstr "Bitte überprüfen Sie die Protokolle für weitere Details."
 msgid "Please check your credentials and try again"
 msgstr "Bitte überprüfen Sie Ihre Anmeldedaten und versuchen Sie es erneut"
 
-#: src/components/login/login.tsx:36
+#: src/components/login/login.tsx:46
 msgid "Please create an admin account"
 msgstr "Bitte erstellen Sie ein Administratorkonto"
 
@@ -554,16 +570,16 @@ msgstr "Bitte melden Sie sich erneut an"
 msgid "Please see <0>the documentation</0> for instructions."
 msgstr "Bitte sehen Sie sich <0>die Dokumentation</0> für Anweisungen an."
 
-#: src/components/login/login.tsx:40
+#: src/components/login/login.tsx:50
 msgid "Please sign in to your account"
 msgstr "Bitte melden Sie sich bei Ihrem Konto an"
 
-#: src/components/add-system.tsx:124
+#: src/components/add-system.tsx:131
 msgid "Port"
 msgstr "Port"
 
-#: src/components/routes/system.tsx:407
-#: src/components/routes/system.tsx:523
+#: src/components/routes/system.tsx:434
+#: src/components/routes/system.tsx:550
 msgid "Precise utilization at the recorded time"
 msgstr "Genaue Nutzung zum aufgezeichneten Zeitpunkt"
 
@@ -572,7 +588,7 @@ msgid "Preferred Language"
 msgstr "Bevorzugte Sprache"
 
 #. Use 'Key' if your language requires many more characters
-#: src/components/add-system.tsx:128
+#: src/components/add-system.tsx:135
 msgid "Public Key"
 msgstr "Schlüssel"
 
@@ -587,11 +603,11 @@ msgstr "Lesen"
 msgid "Received"
 msgstr "Empfangen"
 
-#: src/components/login/forgot-pass-form.tsx:76
+#: src/components/login/forgot-pass-form.tsx:77
 msgid "Reset Password"
 msgstr "Passwort zurücksetzen"
 
-#: src/components/systems-table/systems-table.tsx:236
+#: src/components/systems-table/systems-table.tsx:250
 msgid "Resume"
 msgstr "Fortsetzen"
 
@@ -600,7 +616,7 @@ msgid "Save address using enter key or comma. Leave blank to disable email notif
 msgstr "Adresse mit der Eingabetaste oder Komma speichern. Leer lassen, um E-Mail-Benachrichtigungen zu deaktivieren."
 
 #: src/components/routes/settings/general.tsx:106
-#: src/components/routes/settings/notifications.tsx:167
+#: src/components/routes/settings/notifications.tsx:172
 msgid "Save Settings"
 msgstr "Einstellungen speichern"
 
@@ -628,6 +644,7 @@ msgstr "Legt den Standardzeitraum für Diagramme fest, wenn ein System angezeigt
 #: src/components/command-palette.tsx:95
 #: src/components/command-palette.tsx:98
 #: src/components/command-palette.tsx:113
+#: src/components/navbar.tsx:48
 #: src/components/routes/settings/layout.tsx:71
 #: src/components/routes/settings/layout.tsx:82
 msgid "Settings"
@@ -641,26 +658,26 @@ msgstr "Einstellungen gespeichert"
 msgid "Sign in"
 msgstr "Anmelden"
 
-#: src/components/command-palette.tsx:185
+#: src/components/command-palette.tsx:186
 msgid "SMTP settings"
 msgstr "SMTP-Einstellungen"
 
-#: src/lib/utils.ts:282
+#: src/lib/utils.ts:302
 msgid "Status"
 msgstr "Status"
 
-#: src/components/routes/system.tsx:473
+#: src/components/routes/system.tsx:500
 msgid "Swap space used by the system"
 msgstr "Vom System genutzter Swap-Speicher"
 
-#: src/components/routes/system.tsx:472
+#: src/components/routes/system.tsx:499
 msgid "Swap Usage"
 msgstr "Swap-Nutzung"
 
 #. System theme
 #: src/components/mode-toggle.tsx:26
-#: src/components/systems-table/systems-table.tsx:110
-#: src/components/systems-table/systems-table.tsx:121
+#: src/components/systems-table/systems-table.tsx:122
+#: src/components/systems-table/systems-table.tsx:133
 msgid "System"
 msgstr "System"
 
@@ -668,48 +685,48 @@ msgstr "System"
 msgid "Systems"
 msgstr "Systeme"
 
-#: src/components/routes/settings/config-yaml.tsx:55
+#: src/components/routes/settings/config-yaml.tsx:64
 msgid "Systems may be managed in a <0>config.yml</0> file inside your data directory."
 msgstr "Systeme können in einer <0>config.yml</0>-Datei in Ihrem Datenverzeichnis verwaltet werden."
 
-#: src/components/routes/system.tsx:484
-#: src/lib/utils.ts:314
+#: src/components/routes/system.tsx:511
+#: src/lib/utils.ts:334
 msgid "Temperature"
 msgstr "Temperatur"
 
-#: src/components/routes/system.tsx:485
+#: src/components/routes/system.tsx:512
 msgid "Temperatures of system sensors"
 msgstr "Temperaturen der Systemsensoren"
 
-#: src/components/routes/settings/notifications.tsx:211
+#: src/components/routes/settings/notifications.tsx:225
 msgid "Test <0>URL</0>"
 msgstr "Test <0>URL</0>"
 
-#: src/components/routes/settings/notifications.tsx:182
+#: src/components/routes/settings/notifications.tsx:188
 msgid "Test notification sent"
 msgstr "Testbenachrichtigung gesendet"
 
-#: src/components/add-system.tsx:108
+#: src/components/add-system.tsx:115
 msgid "The agent must be running on the system to connect. Copy the installation command for the agent below."
 msgstr "Der Agent muss auf dem System laufen, um eine Verbindung herzustellen. Kopieren Sie den Installationsbefehl für den Agenten unten."
 
-#: src/components/add-system.tsx:99
+#: src/components/add-system.tsx:106
 msgid "The agent must be running on the system to connect. Copy the<0>docker-compose.yml</0> for the agent below."
 msgstr "Der Agent muss auf dem System laufen, um eine Verbindung herzustellen. Kopieren Sie die <0>docker-compose.yml</0> für den Agenten unten."
 
-#: src/components/login/forgot-pass-form.tsx:98
+#: src/components/login/forgot-pass-form.tsx:99
 msgid "Then log into the backend and reset your user account password in the users table."
 msgstr "Melden Sie sich dann im Backend an und setzen Sie Ihr Benutzerkontopasswort in der Benutzertabelle zurück."
 
-#: src/components/systems-table/systems-table.tsx:264
+#: src/components/systems-table/systems-table.tsx:278
 msgid "This action cannot be undone. This will permanently delete all current records for {name} from the database."
 msgstr "Diese Aktion kann nicht rückgängig gemacht werden. Dadurch werden alle aktuellen Datensätze für {name} dauerhaft aus der Datenbank gelöscht."
 
-#: src/components/routes/system.tsx:564
+#: src/components/routes/system.tsx:591
 msgid "Throughput of {extraFsName}"
 msgstr "Durchsatz von {extraFsName}"
 
-#: src/components/routes/system.tsx:432
+#: src/components/routes/system.tsx:459
 msgid "Throughput of root filesystem"
 msgstr "Durchsatz des Root-Dateisystems"
 
@@ -717,8 +734,8 @@ msgstr "Durchsatz des Root-Dateisystems"
 msgid "To email(s)"
 msgstr "An E-Mail(s)"
 
-#: src/components/routes/system.tsx:359
-#: src/components/routes/system.tsx:372
+#: src/components/routes/system.tsx:386
+#: src/components/routes/system.tsx:399
 msgid "Toggle grid"
 msgstr "Raster umschalten"
 
@@ -726,60 +743,60 @@ msgstr "Raster umschalten"
 msgid "Toggle theme"
 msgstr "Thema umschalten"
 
-#: src/lib/utils.ts:317
+#: src/lib/utils.ts:337
 msgid "Triggers when any sensor exceeds a threshold"
 msgstr "Löst aus, wenn ein Sensor einen Schwellenwert überschreitet"
 
-#: src/lib/utils.ts:310
+#: src/lib/utils.ts:330
 msgid "Triggers when combined up/down exceeds a threshold"
 msgstr "Löst aus, wenn die kombinierte Auf-/Abwärtsbewegung einen Schwellenwert überschreitet"
 
-#: src/lib/utils.ts:292
+#: src/lib/utils.ts:312
 msgid "Triggers when CPU usage exceeds a threshold"
 msgstr "Löst aus, wenn die CPU-Auslastung einen Schwellenwert überschreitet"
 
-#: src/lib/utils.ts:298
+#: src/lib/utils.ts:318
 msgid "Triggers when memory usage exceeds a threshold"
 msgstr "Löst aus, wenn die Speichernutzung einen Schwellenwert überschreitet"
 
-#: src/lib/utils.ts:285
+#: src/lib/utils.ts:305
 msgid "Triggers when status switches between up and down"
 msgstr "Löst aus, wenn der Status zwischen oben und unten wechselt"
 
-#: src/lib/utils.ts:304
+#: src/lib/utils.ts:324
 msgid "Triggers when usage of any disk exceeds a threshold"
 msgstr "Löst aus, wenn die Nutzung einer Festplatte einen Schwellenwert überschreitet"
 
-#: src/components/systems-table/systems-table.tsx:320
+#: src/components/systems-table/systems-table.tsx:334
 msgid "Updated in real time. Click on a system to view information."
 msgstr "In Echtzeit aktualisiert. Klicken Sie auf ein System, um Informationen anzuzeigen."
 
-#: src/components/routes/system.tsx:261
+#: src/components/routes/system.tsx:281
 msgid "Uptime"
 msgstr "Betriebszeit"
 
 #: src/components/charts/area-chart.tsx:73
-#: src/components/routes/system.tsx:514
-#: src/components/routes/system.tsx:551
+#: src/components/routes/system.tsx:541
+#: src/components/routes/system.tsx:578
 msgid "Usage"
 msgstr "Nutzung"
 
-#: src/components/routes/system.tsx:424
+#: src/components/routes/system.tsx:451
 msgid "Usage of root partition"
 msgstr "Nutzung der Root-Partition"
 
 #: src/components/charts/area-chart.tsx:73
-#: src/components/charts/mem-chart.tsx:65
+#: src/components/charts/mem-chart.tsx:64
 #: src/components/charts/swap-chart.tsx:56
 msgid "Used"
 msgstr "Verwendet"
 
-#: src/components/command-palette.tsx:142
+#: src/components/command-palette.tsx:143
 #: src/components/navbar.tsx:69
 msgid "Users"
 msgstr "Benutzer"
 
-#: src/components/routes/system.tsx:662
+#: src/components/routes/system.tsx:695
 msgid "Waiting for enough records to display"
 msgstr "Warten auf genügend Datensätze zur Anzeige"
 
@@ -801,11 +818,10 @@ msgstr "Schreiben"
 msgid "YAML Config"
 msgstr "YAML-Konfiguration"
 
-#: src/components/routes/settings/config-yaml.tsx:45
+#: src/components/routes/settings/config-yaml.tsx:54
 msgid "YAML Configuration"
 msgstr "YAML-Konfiguration"
 
 #: src/components/routes/settings/layout.tsx:34
 msgid "Your user settings have been updated."
 msgstr "Ihre Benutzereinstellungen wurden aktualisiert."
-

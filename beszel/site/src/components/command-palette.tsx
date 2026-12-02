@@ -116,7 +116,8 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
 					<CommandItem
 						keywords={["github", "oauth", "oidc"]}
 						onSelect={() => {
-							window.location.href = "https://github.com/henrygd/beszel/blob/main/readme.md"
+							setOpen(false)
+							window.open("https://github.com/henrygd/beszel/blob/main/readme.md", "_blank", "noopener,noreferrer")
 						}}
 					>
 						<Github className="me-2 h-4 w-4" />

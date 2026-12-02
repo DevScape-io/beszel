@@ -70,7 +70,7 @@ func (rm *RecordManager) CreateLongerRecords(collections []*core.Collection) {
 		},
 	}
 	// wrap the operations in a transaction
-	rm.app.RunInTransaction(func(txApp core.App) error {
+	err := rm.app.RunInTransaction(func(txApp core.App) error {
 		activeSystems, err := txApp.FindAllRecords("systems", dbx.NewExp("status = 'up'"))
 		if err != nil {
 			log.Println("failed to get active systems", "err", err.Error())
@@ -142,6 +142,9 @@ func (rm *RecordManager) CreateLongerRecords(collections []*core.Collection) {
 
 		return nil
 	})
+	if err != nil {
+		rm.app.Logger().Error("Failed to create longer records", "err", err.Error())
+	}
 
 	// log.Println("finished creating longer records", "time (ms)", time.Since(start).Milliseconds())
 }
@@ -149,13 +152,18 @@ func (rm *RecordManager) CreateLongerRecords(collections []*core.Collection) {
 // Calculate the average stats of a list of system_stats records without reflect
 func (rm *RecordManager) AverageSystemStats(records RecordStats) system.Stats {
 	sum := system.Stats{}
-	count := float64(len(records))
+	count := float64(0)
 	// use different counter for temps in case some records don't have them
 	tempCount := float64(0)
 
 	var stats system.Stats
 	for i := range records {
-		json.Unmarshal(records[i].Stats, &stats)
+		// reset stats so values (including map entries) don't carry over from the previous record
+		stats = system.Stats{}
+		if err := json.Unmarshal(records[i].Stats, &stats); err != nil {
+			continue
+		}
+		count++
 		sum.Cpu += stats.Cpu
 		sum.Mem += stats.Mem
 		sum.MemUsed += stats.MemUsed
@@ -196,6 +204,9 @@ func (rm *RecordManager) AverageSystemStats(records RecordStats) system.Stats {
 				sum.ExtraFs = make(map[string]*system.FsStats, len(stats.ExtraFs))
 			}
 			for key, value := range stats.ExtraFs {
+				if value == nil {
+					continue
+				}
 				if _, ok := sum.ExtraFs[key]; !ok {
 					sum.ExtraFs[key] = &system.FsStats{}
 				}
@@ -227,6 +238,10 @@ func (rm *RecordManager) AverageSystemStats(records RecordStats) system.Stats {
 				sum.GPUData[id] = gpu
 			}
 		}
+	}
+
+	if count == 0 {
+		return system.Stats{}
 	}
 
 	stats = system.Stats{
@@ -294,15 +309,17 @@ func (rm *RecordManager) AverageSystemStats(records RecordStats) system.Stats {
 // Calculate the average stats of a list of container_stats records
 func (rm *RecordManager) AverageContainerStats(records RecordStats) []container.Stats {
 	sums := make(map[string]*container.Stats)
-	count := float64(len(records))
+	count := float64(0)
 
 	var containerStats []container.Stats
 	for i := range records {
-		// Reset the slice length to 0, but keep the capacity
-		containerStats = containerStats[:0]
+		// use a fresh slice so fields missing from this record don't inherit values from the previous one
+		containerStats = nil
 		if err := json.Unmarshal(records[i].Stats, &containerStats); err != nil {
-			return []container.Stats{}
+			// skip malformed records instead of discarding the whole batch
+			continue
 		}
+		count++
 		for i := range containerStats {
 			stat := containerStats[i]
 			if _, ok := sums[stat.Name]; !ok {
@@ -316,6 +333,9 @@ func (rm *RecordManager) AverageContainerStats(records RecordStats) []container.
 	}
 
 	result := make([]container.Stats, 0, len(sums))
+	if count == 0 {
+		return result
+	}
 	for _, value := range sums {
 		result = append(result, container.Stats{
 			Name:        value.Name,

@@ -22,10 +22,6 @@ import { memo, useMemo } from "react"
 export default memo(function GpuPowerChart({ chartData }: { chartData: ChartData }) {
 	const { yAxisWidth, updateYAxisWidth } = useYAxisWidth()
 
-	if (chartData.systemStats.length === 0) {
-		return null
-	}
-
 	/** Format temperature data for chart and assign colors */
 	const newChartData = useMemo(() => {
 		const newChartData = { data: [], colors: {} } as {
@@ -53,6 +49,11 @@ export default memo(function GpuPowerChart({ chartData }: { chartData: ChartData
 	}, [chartData])
 
 	const colors = Object.keys(newChartData.colors)
+
+	// early return must come after all hooks (rules of hooks)
+	if (chartData.systemStats.length === 0) {
+		return null
+	}
 
 	// console.log('rendered at', new Date())
 

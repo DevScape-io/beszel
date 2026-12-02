@@ -64,18 +64,18 @@ func (a *Agent) getSystemStats() system.Stats {
 	if v, err := mem.VirtualMemory(); err == nil {
 		// swap
 		systemStats.Swap = bytesToGigabytes(v.SwapTotal)
-		systemStats.SwapUsed = bytesToGigabytes(v.SwapTotal - v.SwapFree - v.SwapCached)
+		systemStats.SwapUsed = bytesToGigabytes(subtractOrZero(v.SwapTotal, v.SwapFree+v.SwapCached))
 		// cache + buffers value for default mem calculation
-		cacheBuff := v.Total - v.Free - v.Used
+		cacheBuff := subtractOrZero(v.Total, v.Free+v.Used)
 		// htop memory calculation overrides
-		if a.memCalc == "htop" {
+		if a.memCalc == "htop" && v.Total > 0 {
 			// note: gopsutil automatically adds SReclaimable to v.Cached
-			cacheBuff = v.Cached + v.Buffers - v.Shared
-			v.Used = v.Total - (v.Free + cacheBuff)
+			cacheBuff = subtractOrZero(v.Cached+v.Buffers, v.Shared)
+			v.Used = subtractOrZero(v.Total, v.Free+cacheBuff)
 			v.UsedPercent = float64(v.Used) / float64(v.Total) * 100.0
 		}
 		// subtract ZFS ARC size from used memory and add as its own category
-		if a.zfs {
+		if a.zfs && v.Total > 0 {
 			if arcSize, _ := getARCSize(); arcSize > 0 && arcSize < v.Used {
 				v.Used = v.Used - arcSize
 				v.UsedPercent = float64(v.Used) / float64(v.Total) * 100.0
@@ -116,6 +116,10 @@ func (a *Agent) getSystemStats() system.Stats {
 				continue
 			}
 			secondsElapsed := time.Since(stats.Time).Seconds()
+			// avoid dividing by zero (NaN / Inf can't be encoded to json)
+			if secondsElapsed <= 0 {
+				continue
+			}
 			readPerSecond := bytesToMegabytes(float64(d.ReadBytes-stats.TotalRead) / secondsElapsed)
 			writePerSecond := bytesToMegabytes(float64(d.WriteBytes-stats.TotalWrite) / secondsElapsed)
 			// check for invalid values and reset stats if so
@@ -139,7 +143,7 @@ func (a *Agent) getSystemStats() system.Stats {
 
 	// network stats
 	if netIO, err := psutilNet.IOCounters(true); err == nil {
-		secondsElapsed := time.Since(a.netIoStats.Time).Seconds()
+		secondsElapsed := max(time.Since(a.netIoStats.Time).Seconds(), 0.001)
 		a.netIoStats.Time = time.Now()
 		bytesSent := uint64(0)
 		bytesRecv := uint64(0)
@@ -158,7 +162,8 @@ func (a *Agent) getSystemStats() system.Stats {
 		networkSentPs := bytesToMegabytes(sentPerSecond)
 		networkRecvPs := bytesToMegabytes(recvPerSecond)
 		// add check for issue (#150) where sent is a massive number
-		if networkSentPs > 10_000 || networkRecvPs > 10_000 {
+		// (also catches counter resets, which underflow the uint64 subtraction)
+		if networkSentPs > 10_000 || networkRecvPs > 10_000 || bytesSent < a.netIoStats.BytesSent || bytesRecv < a.netIoStats.BytesRecv {
 			slog.Warn("Invalid net stats. Resetting.", "sent", networkSentPs, "recv", networkRecvPs)
 			for _, v := range netIO {
 				if _, exists := a.netInterfaces[v.Name]; !exists {
@@ -255,7 +260,7 @@ func getARCSize() (uint64, error) {
 			// Example line: size 4 15032385536
 			fields := strings.Fields(line)
 			if len(fields) < 3 {
-				return 0, err
+				return 0, fmt.Errorf("unexpected arcstats size line: %q", line)
 			}
 			// Return the size as uint64
 			return strconv.ParseUint(fields[2], 10, 64)
@@ -263,4 +268,12 @@ func getARCSize() (uint64, error) {
 	}
 
 	return 0, fmt.Errorf("failed to parse size field")
+}
+
+// Returns a - b, or 0 if b > a (prevents uint64 underflow)
+func subtractOrZero(a, b uint64) uint64 {
+	if b > a {
+		return 0
+	}
+	return a - b
 }

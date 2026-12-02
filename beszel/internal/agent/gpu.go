@@ -5,13 +5,12 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"golang.org/x/exp/slog"
 )
 
 type GPUManager struct {
@@ -32,13 +31,13 @@ type RocmSmiJson struct {
 }
 
 // startNvidiaCollector oversees collectNvidiaStats and restarts nvidia-smi if it fails
-func (gm *GPUManager) startNvidiaCollector() error {
+func (gm *GPUManager) startNvidiaCollector() {
 	for {
 		if err := gm.collectNvidiaStats(); err != nil {
 			slog.Warn("Restarting nvidia-smi", "err", err)
-			time.Sleep(time.Second) // Wait before retrying
-			continue
 		}
+		// always wait before restarting so a process that exits immediately can't cause a busy loop
+		time.Sleep(time.Second)
 	}
 }
 
@@ -55,6 +54,8 @@ func (gm *GPUManager) collectNvidiaStats() error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	// make sure the process doesn't outlive this function
+	defer killProcess(cmd)
 	// Use a scanner to read each line of output
 	scanner := bufio.NewScanner(stdout)
 	buf := make([]byte, 0, 8*1024) // 8KB buffer
@@ -130,6 +131,8 @@ func (gm *GPUManager) collectAmdStats() error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	// kill the shell loop on return, otherwise each restart leaves another one running
+	defer killProcess(cmd)
 	// Use a scanner to read each line of output
 	scanner := bufio.NewScanner(stdout)
 	buf := make([]byte, 0, 8*1024) // 8KB buffer
@@ -155,6 +158,8 @@ func (gm *GPUManager) collectAmdStats() error {
 
 // parseAmdData parses the output of rocm-smi and updates the GPUData map
 func (gm *GPUManager) parseAmdData(rocmSmiInfo *map[string]RocmSmiJson) {
+	gm.mutex.Lock()
+	defer gm.mutex.Unlock()
 	for _, v := range *rocmSmiInfo {
 		temp, _ := strconv.ParseFloat(v.Temperature, 64)
 		memoryUsage, _ := strconv.ParseFloat(v.MemoryUsed, 64)
@@ -188,8 +193,10 @@ func (gm *GPUManager) GetCurrentData() map[string]system.GPUData {
 		gpu.Temperature = twoDecimals(gpu.Temperature)
 		gpu.MemoryUsed = twoDecimals(gpu.MemoryUsed)
 		gpu.MemoryTotal = twoDecimals(gpu.MemoryTotal)
-		gpu.Usage = twoDecimals(gpu.Usage / gpu.Count)
-		gpu.Power = twoDecimals(gpu.Power / gpu.Count)
+		if gpu.Count > 0 {
+			gpu.Usage = twoDecimals(gpu.Usage / gpu.Count)
+			gpu.Power = twoDecimals(gpu.Power / gpu.Count)
+		}
 		gpuData[id] = *gpu
 		// reset the count
 		gpu.Count = 1
@@ -226,4 +233,13 @@ func NewGPUManager() (*GPUManager, error) {
 		go gm.startAmdCollector()
 	}
 	return &gm, nil
+}
+
+// killProcess stops a started command and reaps it. Safe to call after the process has exited.
+func killProcess(cmd *exec.Cmd) {
+	if cmd.Process == nil || cmd.ProcessState != nil {
+		return
+	}
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
 }

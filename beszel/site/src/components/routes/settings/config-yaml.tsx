@@ -6,7 +6,7 @@ import { $router } from "@/components/router"
 import { AlertCircleIcon, FileSlidersIcon, LoaderCircleIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { pb } from "@/lib/stores"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/use-toast"
 import clsx from "clsx"
@@ -34,8 +34,17 @@ export default function ConfigYaml() {
 		}
 	}
 
-	if (!isAdmin()) {
-		redirectPage($router, "settings", { name: "general" })
+	const admin = isAdmin()
+
+	// redirect in an effect rather than during render
+	useEffect(() => {
+		if (!admin) {
+			redirectPage($router, "settings", { name: "general" })
+		}
+	}, [admin])
+
+	if (!admin) {
+		return null
 	}
 
 	return (

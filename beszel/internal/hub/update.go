@@ -19,9 +19,13 @@ func Update(_ *cobra.Command, _ []string) {
 	currentVersion := semver.MustParse(beszel.Version)
 	fmt.Println("beszel", currentVersion)
 	fmt.Println("Checking for updates...")
-	updater, _ := selfupdate.NewUpdater(selfupdate.Config{
+	updater, err := selfupdate.NewUpdater(selfupdate.Config{
 		Filters: []string{"beszel_"},
 	})
+	if err != nil {
+		fmt.Println("Error creating updater:", err)
+		os.Exit(1)
+	}
 	latest, found, err = updater.DetectLatest("henrygd/beszel")
 
 	if err != nil {

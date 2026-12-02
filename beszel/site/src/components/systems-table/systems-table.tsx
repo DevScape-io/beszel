@@ -56,6 +56,7 @@ import { useEffect, useMemo, useState } from "react"
 import { $hubVersion, $systems, pb } from "@/lib/stores"
 import { useStore } from "@nanostores/react"
 import { cn, copyToClipboard, decimalString, isReadOnlyUser, useLocalStorage } from "@/lib/utils"
+import { toast } from "../ui/use-toast"
 import AlertsButton from "../alerts/alert-button"
 import { navigate } from "../router"
 import { EthernetIcon } from "../ui/icons"
@@ -64,8 +65,19 @@ import { useLingui } from "@lingui/react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Input } from "../ui/input"
 
+/** Show error toast when a system action fails */
+const failedActionToast = (e: any) => {
+	console.error(e)
+	toast({
+		title: t`Error`,
+		description: e?.message || t`Check logs for more details.`,
+		variant: "destructive",
+	})
+}
+
 function CellFormatter(info: CellContext<SystemRecord, unknown>) {
-	const val = info.getValue() as number
+	// info may be missing for systems that have not reported yet
+	const val = (info.getValue() as number) || 0
 	return (
 		<div className="flex gap-1 items-center tabular-nums tracking-tight">
 			<span className="min-w-[3.5em]">{decimalString(val, 1)}%</span>
@@ -169,7 +181,7 @@ export default function SystemsTable() {
 				header: ({ column }) => sortableHeader(column, HardDriveIcon),
 			},
 			{
-				accessorFn: (originalRow) => originalRow.info.b || 0,
+				accessorFn: (originalRow) => originalRow.info?.b || 0,
 				id: t`Net`,
 				invertSorting: true,
 				size: 115,
@@ -225,9 +237,11 @@ export default function SystemsTable() {
 										<DropdownMenuItem
 											className={cn(isReadOnlyUser() && "hidden")}
 											onClick={() => {
-												pb.collection("systems").update(id, {
-													status: status === "paused" ? "pending" : "paused",
-												})
+												pb.collection("systems")
+													.update(id, {
+														status: status === "paused" ? "pending" : "paused",
+													})
+													.catch(failedActionToast)
 											}}
 										>
 											{status === "paused" ? (
@@ -273,7 +287,7 @@ export default function SystemsTable() {
 										</AlertDialogCancel>
 										<AlertDialogAction
 											className={cn(buttonVariants({ variant: "destructive" }))}
-											onClick={() => pb.collection("systems").delete(id)}
+											onClick={() => pb.collection("systems").delete(id).catch(failedActionToast)}
 										>
 											<Trans>Continue</Trans>
 										</AlertDialogAction>
@@ -321,7 +335,12 @@ export default function SystemsTable() {
 						</CardDescription>
 					</div>
 					<div className="flex gap-2 ms-auto w-full md:w-80">
-						<Input placeholder={t`Filter...`} onChange={(e) => setFilter(e.target.value)} className="px-4" />
+						<Input
+							placeholder={t`Filter...`}
+							aria-label={t`Filter...`}
+							onChange={(e) => setFilter(e.target.value)}
+							className="px-4"
+						/>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button variant="outline">
@@ -371,12 +390,28 @@ export default function SystemsTable() {
 									<TableRow
 										key={row.original.id}
 										data-state={row.getIsSelected() && "selected"}
-										className={cn("cursor-pointer transition-opacity", {
-											"opacity-50": row.original.status === "paused",
-										})}
+										className={cn(
+											"cursor-pointer transition-opacity focus-visible:outline-none focus-visible:bg-muted/50",
+											{
+												"opacity-50": row.original.status === "paused",
+											}
+										)}
+										tabIndex={0}
 										onClick={(e) => {
 											const target = e.target as HTMLElement
 											if (!target.closest("[data-nolink]") && e.currentTarget.contains(target)) {
+												const url = `/system/${encodeURIComponent(row.original.name)}`
+												// open in new tab with ctrl / cmd click
+												if (e.ctrlKey || e.metaKey) {
+													window.open(url, "_blank")
+												} else {
+													navigate(url)
+												}
+											}
+										}}
+										onKeyDown={(e) => {
+											// allow opening a system with the keyboard when the row is focused
+											if (e.key === "Enter" && e.target === e.currentTarget) {
 												navigate(`/system/${encodeURIComponent(row.original.name)}`)
 											}
 										}}

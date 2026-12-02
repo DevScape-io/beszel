@@ -94,7 +94,7 @@ const SettingsNotificationsPage = ({ userSettings }: { userSettings: UserSetting
 							<p className="text-sm text-muted-foreground leading-relaxed">
 								<Trans>
 									Please{" "}
-									<a href="/_/#/settings/mail" className="link" target="_blank">
+									<a href="/_/#/settings/mail" className="link" target="_blank" rel="noopener noreferrer">
 										configure an SMTP server
 									</a>{" "}
 									to ensure alerts are delivered.
@@ -126,7 +126,12 @@ const SettingsNotificationsPage = ({ userSettings }: { userSettings: UserSetting
 						<p className="text-sm text-muted-foreground leading-relaxed">
 							<Trans>
 								Beszel uses{" "}
-								<a href="https://containrrr.dev/shoutrrr/services/overview/" target="_blank" className="link">
+								<a
+									href="https://containrrr.dev/shoutrrr/services/overview/"
+									target="_blank"
+									rel="noopener noreferrer"
+									className="link"
+								>
 									Shoutrrr
 								</a>{" "}
 								to integrate with popular notification services.
@@ -176,20 +181,29 @@ const ShoutrrrUrlCard = ({ url, onUrlChange, onRemove }: ShoutrrrUrlCardProps) =
 
 	const sendTestNotification = async () => {
 		setIsLoading(true)
-		const res = await pb.send("/api/beszel/send-test-notification", { url })
-		if ("err" in res && !res.err) {
-			toast({
-				title: t`Test notification sent`,
-				description: t`Check your notification service`,
-			})
-		} else {
+		try {
+			const res = await pb.send("/api/beszel/send-test-notification", { method: "POST", body: { url } })
+			if ("err" in res && !res.err) {
+				toast({
+					title: t`Test notification sent`,
+					description: t`Check your notification service`,
+				})
+			} else {
+				toast({
+					title: t`Error`,
+					description: res.err ?? t`Failed to send test notification`,
+					variant: "destructive",
+				})
+			}
+		} catch (e: any) {
 			toast({
 				title: t`Error`,
-				description: res.err ?? t`Failed to send test notification`,
+				description: e?.message || t`Failed to send test notification`,
 				variant: "destructive",
 			})
+		} finally {
+			setIsLoading(false)
 		}
-		setIsLoading(false)
 	}
 
 	return (
@@ -214,7 +228,14 @@ const ShoutrrrUrlCard = ({ url, onUrlChange, onRemove }: ShoutrrrUrlCardProps) =
 						</span>
 					)}
 				</Button>
-				<Button type="button" variant="outline" size="icon" className="shrink-0" aria-label="Delete" onClick={onRemove}>
+				<Button
+					type="button"
+					variant="outline"
+					size="icon"
+					className="shrink-0"
+					aria-label={t`Delete`}
+					onClick={onRemove}
+				>
 					<Trash2Icon className="h-4 w-4" />
 				</Button>
 			</div>

@@ -16,6 +16,10 @@ export const navigate = (urlString: string) => {
 }
 
 function onClick(e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) {
+	// let the browser handle modified clicks (open in new tab / window, download)
+	if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+		return
+	}
 	e.preventDefault()
 	$router.open(new URL((e.currentTarget as HTMLAnchorElement).href).pathname)
 }

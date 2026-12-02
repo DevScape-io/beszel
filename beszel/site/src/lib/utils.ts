@@ -43,13 +43,20 @@ const verifyAuth = () => {
 }
 
 export const updateSystemList = async () => {
-	const records = await pb
-		.collection<SystemRecord>("systems")
-		.getFullList({ sort: "+name", fields: "id,name,host,info,status" })
-	if (records.length) {
+	try {
+		const records = await pb
+			.collection<SystemRecord>("systems")
+			.getFullList({ sort: "+name", fields: "id,name,host,info,status" })
+		// always set the list so systems from a previous session are not shown
 		$systems.set(records)
-	} else {
-		verifyAuth()
+		if (!records.length) {
+			verifyAuth()
+		}
+	} catch (e: any) {
+		// auto-cancelled duplicate requests are expected and can be ignored
+		if (!e?.isAbort) {
+			console.error("update systems", e)
+		}
 	}
 }
 
@@ -58,6 +65,11 @@ export const updateAlerts = () => {
 		.getFullList<AlertRecord>({ fields: "id,name,system,value,min,triggered", sort: "updated" })
 		.then((records) => {
 			$alerts.set(records)
+		})
+		.catch((e) => {
+			if (!e?.isAbort) {
+				console.error("update alerts", e)
+			}
 		})
 }
 
@@ -88,7 +100,10 @@ export const formatDay = (timestamp: string) => {
 }
 
 export const updateFavicon = (newIcon: string) => {
-	;(document.querySelector("link[rel='icon']") as HTMLLinkElement).href = `/static/${newIcon}`
+	const link = document.querySelector("link[rel='icon']") as HTMLLinkElement | null
+	if (link) {
+		link.href = `/static/${newIcon}`
+	}
 }
 
 export const isAdmin = () => pb.authStore.record?.role === "admin"
@@ -184,7 +199,7 @@ export function useYAxisWidth() {
 			maxChars = str.length
 			const div = document.createElement("div")
 			div.className = "text-xs tabular-nums tracking-tighter table sr-only"
-			div.innerHTML = str
+			div.textContent = str
 			clearTimeout(timeout)
 			timeout = setTimeout(() => {
 				document.body.appendChild(div)
@@ -224,8 +239,13 @@ export function decimalString(num: number, digits = 2) {
 
 /** Get value from local storage */
 function getStorageValue(key: string, defaultValue: any) {
-	const saved = localStorage?.getItem(key)
-	return saved ? JSON.parse(saved) : defaultValue
+	try {
+		const saved = localStorage?.getItem(key)
+		return saved ? JSON.parse(saved) : defaultValue
+	} catch (e) {
+		// corrupted or inaccessible storage value - fall back to default
+		return defaultValue
+	}
 }
 
 /** Hook to sync value in local storage */

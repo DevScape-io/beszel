@@ -31,7 +31,10 @@ export const $userSettings = map<UserSettings>({
 // update local storage on change
 $userSettings.subscribe((value) => {
 	// console.log('user settings changed', value)
-	$chartTime.set(value.chartTime)
+	// guard against settings records that lack a chart time (would break charts)
+	if (value?.chartTime) {
+		$chartTime.set(value.chartTime)
+	}
 })
 
 /** Container chart filter */

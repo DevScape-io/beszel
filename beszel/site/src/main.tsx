@@ -5,8 +5,18 @@ import ReactDOM from "react-dom/client"
 import Home from "./components/routes/home.tsx"
 import { ThemeProvider } from "./components/theme-provider.tsx"
 import { DirectionProvider } from "@radix-ui/react-direction"
-import { $authenticated, $systems, pb, $publicKey, $hubVersion, $copyContent, $direction } from "./lib/stores.ts"
-import { updateUserSettings, updateAlerts, updateFavicon, updateSystemList } from "./lib/utils.ts"
+import {
+	$authenticated,
+	$systems,
+	$alerts,
+	pb,
+	$publicKey,
+	$hubVersion,
+	$copyContent,
+	$direction,
+} from "./lib/stores.ts"
+import { updateUserSettings, updateAlerts, updateFavicon, updateSystemList, updateRecordList } from "./lib/utils.ts"
+import { AlertRecord } from "./types"
 import { useStore } from "@nanostores/react"
 import { Toaster } from "./components/ui/toaster.tsx"
 import { $router } from "./components/router.tsx"
@@ -27,20 +37,40 @@ const App = () => {
 
 	useEffect(() => {
 		// change auth store on auth change
-		pb.authStore.onChange(() => {
-			$authenticated.set(pb.authStore.isValid)
+		const removeAuthListener = pb.authStore.onChange(() => {
+			const isValid = pb.authStore.isValid
+			if (!isValid) {
+				// clear data belonging to the previous session
+				$systems.set([])
+				$alerts.set([])
+			}
+			$authenticated.set(isValid)
 		})
 		// get version / public key
-		pb.send("/api/beszel/getkey", {}).then((data) => {
-			$publicKey.set(data.key)
-			$hubVersion.set(data.v)
-		})
+		pb.send("/api/beszel/getkey", {})
+			.then((data) => {
+				$publicKey.set(data.key)
+				$hubVersion.set(data.v)
+			})
+			.catch((e) => console.error("get key", e))
 		// get servers / alerts / settings
 		updateUserSettings()
 		// get alerts after system list is loaded
 		updateSystemList().then(updateAlerts)
+		// keep alerts up to date for the whole authenticated session
+		const unsubAlerts = pb
+			.collection<AlertRecord>("alerts")
+			.subscribe("*", (e) => updateRecordList(e, $alerts))
+			.catch((e) => {
+				console.error("subscribe alerts", e)
+				return undefined
+			})
 
-		return () => updateFavicon("favicon.svg")
+		return () => {
+			removeAuthListener()
+			unsubAlerts.then((unsub) => unsub?.())
+			updateFavicon("favicon.svg")
+		}
 	}, [])
 
 	// update favicon

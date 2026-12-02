@@ -11,7 +11,7 @@ export default memo(function MemChart({ chartData }: { chartData: ChartData }) {
 	const { yAxisWidth, updateYAxisWidth } = useYAxisWidth()
 	const { _ } = useLingui()
 
-	const totalMem = toFixedFloat(chartData.systemStats.at(-1)?.stats.m ?? 0, 1)
+	const totalMem = toFixedFloat(chartData.systemStats.at(-1)?.stats?.m ?? 0, 1)
 
 	// console.log('rendered at', new Date())
 
@@ -29,23 +29,22 @@ export default memo(function MemChart({ chartData }: { chartData: ChartData }) {
 			>
 				<AreaChart accessibilityLayer data={chartData.systemStats} margin={chartMargin}>
 					<CartesianGrid vertical={false} />
-					{totalMem && (
-						<YAxis
-							direction="ltr"
-							orientation={chartData.orientation}
-							// use "ticks" instead of domain / tickcount if need more control
-							domain={[0, totalMem]}
-							tickCount={9}
-							className="tracking-tighter"
-							width={yAxisWidth}
-							tickLine={false}
-							axisLine={false}
-							tickFormatter={(value) => {
-								const val = toFixedFloat(value, 1)
-								return updateYAxisWidth(val + " GB")
-							}}
-						/>
-					)}
+					<YAxis
+						direction="ltr"
+						orientation={chartData.orientation}
+						// use "ticks" instead of domain / tickcount if need more control
+						// fall back to auto domain if total memory is unknown (avoids an invisible chart)
+						domain={[0, totalMem || "auto"]}
+						tickCount={9}
+						className="tracking-tighter"
+						width={yAxisWidth}
+						tickLine={false}
+						axisLine={false}
+						tickFormatter={(value) => {
+							const val = toFixedFloat(value, 1)
+							return updateYAxisWidth(val + " GB")
+						}}
+					/>
 					{xAxis(chartData)}
 					<ChartTooltip
 						// cursor={false}
@@ -72,7 +71,7 @@ export default memo(function MemChart({ chartData }: { chartData: ChartData }) {
 						stackId="1"
 						isAnimationActive={false}
 					/>
-					{chartData.systemStats.at(-1)?.stats.mz && (
+					{!!chartData.systemStats.at(-1)?.stats?.mz && (
 						<Area
 							name="ZFS ARC"
 							order={2}

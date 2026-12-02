@@ -18,9 +18,11 @@ export default function () {
 	useEffect(() => {
 		document.title = t`Login` + " / Beszel"
 
-		pb.send("/api/beszel/first-run", {}).then(({ firstRun }) => {
-			setFirstRun(firstRun)
-		})
+		pb.send("/api/beszel/first-run", {})
+			.then(({ firstRun }) => {
+				setFirstRun(firstRun)
+			})
+			.catch((e) => console.error("first run", e))
 	}, [])
 
 	useEffect(() => {
@@ -28,6 +30,14 @@ export default function () {
 			.listAuthMethods()
 			.then((methods) => {
 				setAuthMethods(methods)
+			})
+			.catch((e) => {
+				console.error("list auth methods", e)
+				// fall back to password login so the page isn't left blank
+				setAuthMethods({
+					password: { enabled: true, identityFields: ["email"] },
+					oauth2: { enabled: false, providers: [] },
+				} as unknown as AuthMethodsList)
 			})
 	}, [])
 
